@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pasaporte a mis 15</title>
+<meta name="claude:search" content="Invitación web interactiva de 15 años con temática de viajes. Se abre un pasaporte en 3D, un globo terráqueo 3D muestra la ruta del avión por Europa, Nueva York y Punta Cana, y se coleccionan sellos tocando ciudades. Tiene cuenta regresiva en un cartel de neón, una raspadita con brochita de maquillaje para descubrir la fecha, una paleta de sombras para el dress code, un check-in que genera una tarjeta de embarque para confirmar por WhatsApp y un tablero de aeropuerto final. Se parece a una invitación de quinceañera digital o boarding pass.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allura&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Manrope:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Viaje de noche en tonos ciruela: globo 3D fijo detrás, tarjetas que pasan por encima con el scroll */
+:root{
+  color-scheme:dark;
+  --plum:#1b0a23; --plum2:#2b1135; --plum3:#3d1a49;
+  --ink:#fdf2f6; --muted:#dcc4d3; --rose:#f6b5c4; --gold:#efcd97; --sea:#4be3d0;
+  --line:rgba(239,205,151,.32);
+  --paper:#fbeef1; --paperInk:#3a1830; --paperMute:#8f6680;
+  --display:"Bodoni Moda","Bodoni 72",Didot,Georgia,serif;
+  --script:"Allura","Snell Roundhand","Segoe Script",cursive;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Space Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--plum);scroll-padding-top:72px}
+body{margin:0;background:var(--plum);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+body.locked main{visibility:hidden}
+body.nogl{background:radial-gradient(90% 60% at 30% 20%,#4a1d55,var(--plum) 70%) fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+a{color:inherit}
+[hidden]{display:none!important}
+
+/* ---------- capas fijas ---------- */
+#globe{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:pan-y;cursor:grab}
+#globe.drag{cursor:grabbing}
+.nogl #globe{display:none}
+#labels{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(27,10,35,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:700 13px/1 var(--body);color:var(--ink);cursor:pointer;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .35s,background .2s,border-color .2s}
+.pin.show{opacity:1;pointer-events:auto}
+.pin.done{border-color:var(--sea)}
+.pin.done::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sea)}
+.pin.cur{background:var(--rose);color:var(--plum);border-color:var(--rose)}
+.pin.plane-tag{border-color:var(--gold);color:var(--gold);cursor:default}
+.pin.plane-tag.show{pointer-events:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
+
+/* ---------- barra de itinerario ---------- */
+#bar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(27,10,35,.9),rgba(27,10,35,0));pointer-events:none}
+#bar button{pointer-events:auto}
+.route{position:relative;flex:1;height:46px}
+.r-line{position:absolute;left:0;right:0;top:13px;height:2px;border-radius:2px;background:rgba(239,205,151,.25)}
+.r-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:var(--gold)}
+.r-stop{position:absolute;top:4px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:40px;padding:2px 4px;border:0;background:none;font:600 13px/1 var(--body);color:var(--muted);cursor:pointer;white-space:nowrap}
+.r-stop::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--plum);border:2px solid var(--gold)}
+.r-stop.end{transform:translateX(-80%)}
+.r-stop.on{color:var(--ink)}
+.r-stop.on::before{background:var(--gold)}
+.r-plane{position:absolute;top:3px;left:0;width:22px;height:22px;margin-left:-11px;fill:var(--ink);transform:rotate(90deg);filter:drop-shadow(0 0 6px rgba(246,181,196,.8));pointer-events:none}
+.music{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(27,10,35,.7);display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;position:relative}
+.music i{width:3px;height:6px;border-radius:2px;background:var(--gold);transition:height .3s}
+.music.on i{animation:eq 1s ease-in-out infinite}
+.music.on i:nth-child(2){animation-delay:-.35s}
+.music.on i:nth-child(3){animation-delay:-.7s}
+.music.on i:nth-child(4){animation-delay:-.2s}
+.music:not(.on)::after{content:"";position:absolute;width:26px;height:2px;background:var(--rose);transform:rotate(-40deg)}
+@keyframes eq{0%,100%{height:5px}50%{height:18px}}
+
+/* ---------- recorrido ---------- */
+main{position:relative;z-index:10;pointer-events:none}
+section{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding-block:54svh 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.card{pointer-events:auto;position:relative;width:100%;max-width:500px;margin-inline:auto;padding:22px 20px 24px;border-radius:22px;border:1px solid var(--line);background:rgba(43,17,53,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 30px 80px -30px rgba(0,0,0,.7)}
+.card.bare{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-align:center;padding-inline:0}
+@media (min-width:860px) and (min-aspect-ratio:1/1){
+  section{justify-content:center;align-items:flex-end;padding-block:15vh;padding-right:max(6vw,16px)}
+  .card{margin:0}
+}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:600;line-height:1.05;text-wrap:balance;color:var(--ink)}
+h2{font-size:clamp(32px,8vw,46px);margin-block:6px 12px}
+h3{font-size:26px;margin-block:26px 6px}
+.eyebrow{margin:0;font-weight:700;font-size:14px;color:var(--rose)}
+p{margin:0 0 14px;color:var(--muted);max-width:60ch}
+.small{font-size:13px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--ink);font-weight:700;font-size:16px;line-height:1.1;text-decoration:none;cursor:pointer;transition:background .2s,transform .15s}
+.btn:hover{background:rgba(239,205,151,.12)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--plum)}
+.btn.primary:hover{background:#f8dcae}
+.btn svg{width:18px;height:18px;fill:currentColor}
+.link{background:none;border:0;min-height:44px;padding:10px 6px;color:var(--muted);font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* hero */
+.hero h1{display:flex;flex-direction:column;align-items:center}
+.hero .mis{font-style:italic;font-weight:500;font-size:clamp(30px,7vw,42px);color:var(--rose)}
+.hero .name{font-family:var(--script);font-weight:400;font-size:clamp(80px,24vw,140px);line-height:1;padding:0 .18em .06em;background:linear-gradient(100deg,#c79a5b 0%,#ffeac4 28%,#d6a564 48%,#fff2d6 68%,#c79a5b 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:foil 6s linear infinite;filter:drop-shadow(0 6px 20px rgba(0,0,0,.55))}
+@keyframes foil{to{background-position:-220% 0}}
+.hero p{margin-inline:auto;color:var(--ink);text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.hero .eyebrow{text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.cue{display:inline-flex;align-items:center;gap:10px;margin-top:4px;font-weight:700;color:var(--gold)}
+.cue svg{width:20px;height:20px;fill:var(--gold);transform:rotate(180deg);animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:rotate(180deg) translateY(-6px)}}
+.sample{margin:16px auto 0;font-size:13px;color:var(--muted)}
+
+/* europa */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 16px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:700;font-size:15px;cursor:pointer;transition:background .2s,color .2s}
+.chip[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:var(--plum)}
+.chip.done::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--sea)}
+.memory{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:center}
+.polaroid{margin:0;padding:8px 8px 10px;border-radius:4px;background:#fffaf6;box-shadow:0 18px 30px -12px rgba(0,0,0,.7);transform:rotate(-3deg)}
+.polaroid.swap{animation:swap .6s}
+@keyframes swap{40%{transform:rotate(5deg) scale(.9)}100%{transform:rotate(-3deg)}}
+.ph{aspect-ratio:1;max-width:100%;display:grid;place-items:center;align-content:center;gap:6px;padding:10px;border-radius:2px;background:var(--phbg,linear-gradient(160deg,#5a2350,#2b1135));color:#fff;text-align:center;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph b{font:400 clamp(32px,9vw,46px)/1 var(--script)}
+.ph span{font:400 13px/1.3 var(--mono);opacity:.9}
+.ph svg{width:34px;height:34px;fill:rgba(255,255,255,.85)}
+.polaroid figcaption{margin-top:8px;font:400 24px/1 var(--script);color:var(--paperInk);text-align:center}
+.stamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border-radius:14px;background:var(--paper);background-image:repeating-radial-gradient(circle at 80% 20%,rgba(214,120,150,.12) 0 1px,transparent 1px 8px),repeating-linear-gradient(115deg,rgba(120,150,214,.08) 0 1px,transparent 1px 9px)}
+.slot{aspect-ratio:1;max-width:100%;display:grid;place-items:center;border:1.5px dashed rgba(58,24,48,.25);border-radius:50%;color:rgba(58,24,48,.45);font:700 13px var(--mono)}
+.slot svg{width:100%;height:100%;overflow:visible}
+.slot.on{border-color:transparent;transform:rotate(var(--r,0deg));opacity:.94;animation:thud .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes thud{0%{transform:scale(1.9) rotate(var(--r,0deg));opacity:0}100%{transform:scale(1) rotate(var(--r,0deg));opacity:.94}}
+.count{margin:12px 0 0;font-weight:700;color:var(--ink)}
+
+/* nueva york */
+.billboard{--neon:#ff5fa2;position:relative;display:block;width:100%;margin:6px 0 10px;padding:22px 14px 16px;border:0;border-radius:16px;background:#12060f;color:var(--ink);text-align:center;cursor:pointer}
+.billboard::before{content:"";position:absolute;inset:6px;border-radius:12px;border:4px dotted #ffe6b0;filter:drop-shadow(0 0 4px #ffcf7a);animation:bulbs 1.1s steps(2) infinite;pointer-events:none}
+@keyframes bulbs{50%{border-color:#ffc56b;filter:drop-shadow(0 0 8px #ffb347)}}
+.bb-top{display:block;font:italic 600 24px/1 var(--display);color:#fff;text-shadow:0 0 6px var(--neon),0 0 18px var(--neon)}
+.bb-digits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 10px}
+.u b{display:block;font:700 clamp(30px,9.5vw,46px)/1.05 var(--mono);font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 3px #fff,0 0 10px var(--neon),0 0 24px var(--neon),0 0 46px var(--neon)}
+.u i{font-style:normal;font-size:13px;color:#f1d6e2}
+.u b.tick{animation:tick .35s}
+@keyframes tick{0%{opacity:.25;transform:translateY(-5px)}100%{opacity:1;transform:none}}
+.bb-hint{display:block;font-size:13px;color:#d9bfcf}
+.billboard.flick .bb-top,.billboard.flick .u b{animation:flick .5s}
+@keyframes flick{0%,20%,40%{opacity:.15}10%,30%,100%{opacity:1}}
+
+/* punta cana */
+.venue{display:grid;gap:2px;margin:4px 0 16px}
+.venue strong{font:600 28px/1.15 var(--display);color:var(--ink)}
+.venue span{color:var(--muted)}
+.sea{position:relative;height:96px;margin:20px -20px -24px;border-radius:0 0 22px 22px;overflow:hidden;cursor:pointer;background:linear-gradient(transparent 0 16px,#3fd6c6 16px,#178096 100%)}
+.sea svg{position:absolute;left:0;top:0;width:200%;height:28px}
+.sea .w1{animation:wave 8s linear infinite}
+.sea .w2{top:8px;opacity:.55;animation:wave 13s linear infinite reverse}
+@keyframes wave{to{transform:translateX(-50%)}}
+.sea .hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;font-weight:700;color:#e9fffb}
+.ripple{position:absolute;width:12px;height:12px;border:2px solid rgba(255,255,255,.85);border-radius:50%;transform:translate(-50%,-50%);animation:rip 1s ease-out forwards;pointer-events:none}
+@keyframes rip{to{width:150px;height:56px;opacity:0}}
+
+/* maquillaje */
+.scratch{position:relative;aspect-ratio:16/9;max-width:100%;margin:6px 0 14px;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#fff4f6,#f6d6df)}
+.reveal{position:absolute;inset:0;display:grid;place-content:center;gap:2px;padding:12px;text-align:center;color:var(--paperInk)}
+.r-day{font:italic 600 20px/1.1 var(--display)}
+.r-date{font:600 clamp(26px,7.4vw,38px)/1.1 var(--display)}
+.r-time{margin-top:6px;font-weight:800}
+#scratchCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:none;transition:opacity .9s}
+#scratchCv.gone{opacity:0;pointer-events:none}
+.brush{position:absolute;left:0;top:0;width:64px;height:64px;margin:-53px 0 0 -14px;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35));transition:opacity .3s}
+.brush.idle{left:76%;top:80%;animation:wiggle 2.2s ease-in-out infinite}
+.scratch,.compact,.board{-webkit-user-select:none;user-select:none}
+@keyframes wiggle{50%{transform:translate(-14px,6px) rotate(-8deg)}}
+.brush svg{width:100%;height:100%;overflow:visible}
+.compact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:300px;padding:16px;border-radius:20px;background:linear-gradient(145deg,#f3d2c3,#c98e86);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 14px 30px -14px rgba(0,0,0,.6)}
+.pan{position:relative;aspect-ratio:1;max-width:100%;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:radial-gradient(circle at 35% 30%,var(--a),var(--b) 72%);box-shadow:inset 0 3px 8px rgba(0,0,0,.25);cursor:pointer;overflow:hidden}
+.pan::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.6) 48%,transparent 62%);transform:translateX(-130%)}
+.pan.shine::after{transition:transform .7s;transform:translateX(130%)}
+.pan[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px #c98e86,0 0 0 5px #fff}
+.pan svg{position:absolute;inset:30%;width:40%;height:40%;fill:rgba(255,255,255,.92)}
+.pan.no{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.swatch{display:flex;align-items:center;gap:14px;min-height:70px;margin-top:14px}
+.swatch svg{flex:none;width:118px;height:46px;clip-path:inset(0 100% 0 0)}
+.swatch.go svg{animation:stroke .7s ease-out forwards}
+@keyframes stroke{to{clip-path:inset(0 0 0 0)}}
+.swatch b{display:block;color:var(--ink);font-size:17px}
+.swatch span{font-size:15px;color:var(--muted)}
+
+/* regalo: sobre para el viaje */
+.env{position:relative;display:block;width:100%;max-width:320px;aspect-ratio:1.6;margin:26px auto 6px;padding:0;border:0;background:none;cursor:pointer;perspective:900px;transition:margin .8s cubic-bezier(.3,1.2,.5,1)}
+.env.open{margin-top:118px;cursor:default}
+.env>span{position:absolute}
+.env-back{inset:0;border-radius:10px;background:#c98e9d}
+.env-letter{left:7%;right:7%;top:6%;bottom:6%;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 10px 0;border-radius:6px;background:#fffaf7;color:var(--paperInk);overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.15);transition:transform .8s cubic-bezier(.3,1.25,.5,1) .3s}
+.env-letter b{font:400 34px/1 var(--script);color:#7a2440}
+.env-letter i{font:700 13px var(--mono);font-style:normal;color:var(--paperMute)}
+.sky{position:absolute;left:0;bottom:0;width:100%;height:44%;fill:#3d1a49}
+.env-front{inset:0;z-index:3;border-radius:10px;background:linear-gradient(160deg,#f6c3cc,#e2a0b0);clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%)}
+.env-flap{left:0;right:0;top:0;height:60%;z-index:4;background:linear-gradient(#fad5db,#e7a8b7);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top center;transition:transform .6s ease,z-index 0s .3s}
+.env-seal{left:50%;top:60%;z-index:5;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#b8405f,#6e1a33);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.12);font:600 19px/1 var(--display);color:#ffe2b0;transition:transform .4s,opacity .4s}
+.env.open .env-flap{transform:rotateX(180deg);z-index:1}
+.env.open .env-seal{transform:scale(.3);opacity:0}
+.env.open .env-letter{transform:translateY(-66%)}
+.env:not(.open){animation:nudge 3.2s ease-in-out infinite}
+@keyframes nudge{0%,78%,100%{transform:none}84%{transform:rotate(-2.5deg)}90%{transform:rotate(2.5deg)}95%{transform:rotate(-1deg)}}
+.env-hint{margin:8px auto 0;text-align:center;font-size:14px;font-weight:700;color:var(--gold)}
+.bank{display:grid;gap:10px;margin:16px 0 10px}
+.bank div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(239,205,151,.22);background:rgba(255,255,255,.06)}
+.bank dt{grid-column:1;font-size:13px;color:var(--muted)}
+.bank dd{grid-column:1;margin:0;font:700 15px/1.3 var(--mono);color:var(--ink);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.bank dd.empty{font:italic 500 15px/1.3 var(--body);color:#b79cae;-webkit-user-select:none;user-select:none}
+.bank .copy{grid-column:2;grid-row:1/3;min-height:44px;min-width:104px;padding:8px 12px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;transition:background .2s,color .2s}
+.bank .copy:disabled{opacity:.35;cursor:default}
+.bank .copy.ok{background:var(--sea);border-color:var(--sea);color:var(--plum)}
+
+/* check-in */
+.flip{display:grid;perspective:1400px}
+.face{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .9s cubic-bezier(.5,.1,.2,1)}
+.face.back{transform:rotateY(180deg)}
+.flip.done .face.front{transform:rotateY(-180deg)}
+.flip.done .face.back{transform:rotateY(0)}
+form{display:grid;gap:14px}
+.field{display:grid;gap:6px}
+.field>span,legend{font-weight:700;font-size:14px;color:var(--ink)}
+input,select,textarea{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid rgba(239,205,151,.35);background:rgba(255,255,255,.06);font-size:16px;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#b79cae}
+select option{color:#1b0a23}
+textarea{min-height:84px;resize:vertical}
+fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{position:relative}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px;border-radius:12px;border:1px solid var(--line);font-weight:700;text-align:center}
+.seg input:checked+span{background:var(--rose);border-color:var(--rose);color:var(--plum)}
+.seg input:focus-visible+span{outline:2px solid var(--sea);outline-offset:2px}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:22px;line-height:1;cursor:pointer}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper output{min-width:2ch;text-align:center;font:700 24px var(--mono)}
+.no-go .yes-only{display:none}
+.pass{position:relative;border-radius:18px;overflow:hidden;background:#fffaf7;color:#2a1030;box-shadow:0 20px 40px -18px rgba(0,0,0,.8)}
+.pass-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(120deg,#7a2440,#3d1a49);color:#fbe8ee}
+.pass-top b{font:400 32px/1 var(--script);color:#ffe2b0}
+.pass-top span{font:700 13px var(--mono);text-align:right}
+.pass-route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:16px 18px 4px;text-align:center}
+.code{font:700 30px/1 var(--mono)}
+.city{font-size:13px;color:#7a5a6e}
+.pass-route svg{width:28px;height:28px;fill:#7a2440;transform:rotate(90deg)}
+.pass-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;margin:0;padding:10px 18px 14px}
+.pass-grid div{min-width:0}
+.pass-grid dt{font-size:13px;color:#7a5a6e}
+.pass-grid dd{margin:0;font:700 15px/1.2 var(--mono);overflow-wrap:break-word}
+@media (max-width:440px){.pass-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pass-grid .wide{grid-column:1/-1}
+.pass-grid dd.ok{color:#14806f}
+.pass-grid dd.no{color:#a0304f}
+.perf{position:relative;height:22px;background:radial-gradient(circle at 0 50%,var(--plum2) 10px,transparent 11px),radial-gradient(circle at 100% 50%,var(--plum2) 10px,transparent 11px)}
+.perf::before{content:"";position:absolute;left:18px;right:18px;top:50%;border-top:2px dashed #e3cdd6}
+.pass-bottom{display:flex;align-items:center;gap:14px;padding:4px 18px 16px}
+.barcode{flex:1;height:48px}
+.okstamp{position:absolute;right:18px;bottom:22px;background:rgba(255,250,247,.85);padding:4px 10px;border:3px solid currentColor;border-radius:8px;font:700 15px var(--mono);color:#14806f;transform:rotate(-12deg);opacity:0}
+.okstamp.no{color:#a0304f}
+.flip.done .okstamp{animation:thud2 .45s .85s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes thud2{0%{opacity:0;transform:scale(1.8) rotate(-12deg)}100%{opacity:.9;transform:scale(1) rotate(-12deg)}}
+.pass-actions{margin:16px 0 8px}
+.msgbox{margin-top:10px;font-size:15px}
+
+/* destino final */
+.board{container-type:inline-size;width:100%;max-width:560px;margin:12px auto 18px;padding:16px;border:0;border-radius:18px;background:#0e0510;box-shadow:inset 0 0 0 1px rgba(239,205,151,.25),0 30px 60px -20px rgba(0,0,0,.75);color:var(--ink);text-align:left;cursor:pointer;display:block}
+.b-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:800;color:var(--gold)}
+.b-head span:last-child{font:700 15px var(--mono);color:var(--ink)}
+.b-row{display:grid;gap:4px;margin-bottom:12px}
+.b-l{font-size:13px;color:var(--muted)}
+.flaps{display:flex;gap:3px;--cw:min(28px,calc(100cqw / 14 - 3px))}
+.flap{position:relative;flex:none;width:var(--cw,20px);height:calc(var(--cw,20px) * 1.42);display:grid;place-items:center;border-radius:4px;background:linear-gradient(#2a142d 0 50%,#1d0b20 50%);font:700 calc(var(--cw,20px) * .72)/1 var(--mono);color:#fff1d6;overflow:hidden}
+.flap::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#050105}
+.flap.t{animation:flapT .08s linear}
+@keyframes flapT{0%{transform:scaleY(.2)}100%{transform:none}}
+.b-row.ok .flap{color:#5cf2c4}
+.b-row.ok.blink .flaps{animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+@media (min-width:600px){.b-row{grid-template-columns:92px minmax(0,1fr);align-items:center}.flaps{--cw:min(28px,calc((100cqw - 96px) / 14 - 3px))}}
+.seeyou{margin:6px 0 10px;font:400 clamp(56px,15vw,88px)/1 var(--script);color:var(--gold);text-shadow:0 4px 20px rgba(0,0,0,.6)}
+.final p{margin-inline:auto;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+
+/* ---------- intro: pasaporte ---------- */
+#intro{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(env(safe-area-inset-top,0px) + 24px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(16px,env(safe-area-inset-left,0px));background:radial-gradient(120% 80% at 50% 30%,rgba(61,26,73,.72),rgba(27,10,35,.95));overflow:hidden;transition:opacity 1s}
+#intro.leave{opacity:0;pointer-events:none}
+.kicker{margin:0;font-weight:700;font-size:15px;color:var(--rose);text-align:center}
+.pp-stage{perspective:1600px;transition:transform .25s ease-out}
+.pp-float{transform-style:preserve-3d;animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+#intro.leave .pp-stage{transform:translateY(-130vh) rotate(-12deg)!important;transition:transform 1.1s cubic-bezier(.6,0,.8,.4)}
+.pp{--pw:min(62vw,290px,40svh);position:relative;width:var(--pw);height:calc(var(--pw) * 1.42);transform-style:preserve-3d;transition:transform 1.3s cubic-bezier(.6,.05,.2,1);cursor:pointer}
+@media (min-width:720px){.pp.open{transform:translateX(calc(var(--pw) / 2))}}
+.pp-page{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:9% 8% 7%;border-radius:4px 12px 12px 4px;background:var(--paper);color:var(--paperInk);box-shadow:3px 3px 0 #f1dfe4,6px 6px 0 #e3cbd3,0 30px 60px -20px rgba(0,0,0,.85);overflow:hidden}
+.pp-page::before,.pp-back::before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 75% 25%,rgba(214,120,150,.13) 0 1px,transparent 1px 7px),repeating-linear-gradient(120deg,rgba(120,150,214,.09) 0 1px,transparent 1px 8px);pointer-events:none}
+.pp-head{position:relative;font-weight:800;font-size:13px;color:#8a3a5c}
+.pp-id{position:relative;display:grid;grid-template-columns:38% minmax(0,1fr);gap:10px}
+.pp-photo{aspect-ratio:3/4;max-width:100%;display:grid;place-items:center;border-radius:6px;background:linear-gradient(160deg,#f6b5c4,#8a3a5c);color:#fff;font:400 calc(var(--pw) * .22)/1 var(--script)}
+.pp-f{margin:0}
+.pp-f dt{font-size:13px;color:var(--paperMute)}
+.pp-f dd{margin:0 0 5px;font-weight:800;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.pp-sign{position:relative;padding-bottom:2px;border-bottom:1px solid #d9b9c6;font:400 calc(var(--pw) * .12)/1.1 var(--script)}
+.mrz{position:relative;margin-top:auto;font:400 13px/1.35 var(--mono);white-space:nowrap;overflow:hidden;color:var(--paperInk)}
+.pp-cover{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;transition:transform 1.4s cubic-bezier(.6,.05,.2,1)}
+.pp.open .pp-cover{transform:rotateY(-178deg)}
+.pp-face{position:absolute;inset:0;border-radius:6px 14px 14px 6px;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden}
+.pp-front{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12% 10% 10%;text-align:center;background:radial-gradient(120% 90% at 30% 15%,#8e2e4e,#5a1631 55%,#3a0c20);box-shadow:inset 7px 0 12px -5px rgba(0,0,0,.55),0 30px 60px -20px rgba(0,0,0,.85)}
+.pp-front::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 2px,transparent 2px 4px);pointer-events:none}
+.pp:not(.open) .pp-front::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,236,200,.18) 50%,transparent 65%);background-size:250% 100%;animation:gleam 3.5s ease-in-out infinite}
+@keyframes gleam{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
+.foil{background:linear-gradient(110deg,#b98a4c,#f8e2b2 40%,#c99a58 60%,#f3d9a4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pp-front .t1{font:600 calc(var(--pw) * .085)/1 var(--display);letter-spacing:.14em}
+.pp-front .t2{font:italic 500 calc(var(--pw) * .075)/1.1 var(--display)}
+.pp-front .nm{font:400 calc(var(--pw) * .2)/1 var(--script);padding:0 .1em}
+.emblem{width:48%;height:auto}
+.chipic{width:16%;height:auto}
+.pp-back{transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:10%;background:var(--paper);color:var(--paperInk);text-align:center}
+.pp-back p{position:relative;margin:0;color:var(--paperInk);font-size:14px}
+.visa{position:relative;padding:8px 14px;border:3px double #a0304f;border-radius:10px;color:#a0304f;font:700 15px/1.25 var(--mono);transform:rotate(-8deg)}
+.intro-actions{display:flex;flex-direction:column;align-items:center;gap:4px}
+#sweep{position:fixed;left:-120px;top:68vh;z-index:45;width:110px;height:40px;pointer-events:none;animation:fly 2.4s cubic-bezier(.45,0,.6,1) forwards}
+#sweep::before{content:"";position:absolute;right:60px;top:19px;width:60vw;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8));border-radius:2px}
+#sweep svg{position:absolute;right:0;top:0;width:40px;height:40px;fill:#fff;transform:rotate(80deg)}
+@keyframes fly{to{transform:translate(calc(100vw + 260px),-48vh) rotate(-10deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  #sweep{display:none}
+}
+</style>
+</head>
+<body class="locked">
+
+<canvas id="globe" aria-hidden="true"></canvas>
+<div id="labels"></div>
+
+<header id="bar" hidden>
+  <div class="route" id="route">
+    <div class="r-line"><span class="r-fill" id="rFill"></span></div>
+    <svg class="r-plane" id="rPlane" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+  </div>
+  <button class="music" id="musicBtn" type="button" aria-label="Activar música"><i></i><i></i><i></i><i></i></button>
+</header>
+
+<main id="trip">
+  <section id="s-hero" data-k="hero">
+    <div class="card bare hero">
+      <p class="eyebrow" id="hello">Tenés un lugar reservado en este viaje</p>
+      <h1><span class="mis">Mis 15</span><span class="name" data-f="nombre">Maite</span></h1>
+      <p>Ya recorrí Europa, ahora me voy a Nueva York y Punta Cana. El próximo destino son mis 15 y quiero que viajes conmigo.</p>
+      <span class="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Deslizá para despegar</span>
+      <p class="sample" id="sample">Fecha, lugar y fotos son de ejemplo.</p>
+    </div>
+  </section>
+
+  <section id="s-europa" data-k="europa">
+    <div class="card">
+      <p class="eyebrow">Parada 1 · Europa 2025</p>
+      <h2>Recorrimos Europa</h2>
+      <p>En 2025 viajamos en familia por media Europa. Tocá cada ciudad, en el globo o acá abajo, y juntá todos los sellos en tu pasaporte. El globo también se gira con el dedo.</p>
+      <div class="chips" id="chips"></div>
+      <div class="memory">
+        <figure class="polaroid" id="polaroid">
+          <div class="ph" id="ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg><span>Elegí una ciudad</span></div>
+          <figcaption id="phCap">Europa 2025</figcaption>
+        </figure>
+        <div class="stamps" id="stamps" aria-label="Sellos del pasaporte"></div>
+      </div>
+      <p class="count" id="count" aria-live="polite">0 de 6 sellos</p>
+    </div>
+  </section>
+
+  <section id="s-vuelta" data-k="vuelta">
+    <div class="card">
+      <p class="eyebrow" id="backRoute">Regreso · Roma → Buenos Aires</p>
+      <h2>Y volvimos a casa</h2>
+      <p>Con la valija llena de recuerdos, fotos y algún maquillaje nuevo. Mirá el avión cruzando el océano de vuelta a Argentina.</p>
+    </div>
+  </section>
+
+  <section id="s-ny" data-k="ny">
+    <div class="card">
+      <p class="eyebrow">Parada 2 · Nueva York</p>
+      <h2>La cuenta regresiva ya está encendida</h2>
+      <p>Ahora me voy a Nueva York. Mientras paseo por Times Square, este cartel cuenta lo que falta para mi fiesta.</p>
+      <button class="billboard" id="billboard" type="button" aria-label="Cuenta regresiva. Tocá para cambiar el color del neón">
+        <span class="bb-top" id="bbTop">Faltan</span>
+        <span class="bb-digits">
+          <span class="u"><b id="cdD">00</b><i>días</i></span>
+          <span class="u"><b id="cdH">00</b><i>horas</i></span>
+          <span class="u"><b id="cdM">00</b><i>min</i></span>
+          <span class="u"><b id="cdS">00</b><i>seg</i></span>
+        </span>
+        <span class="bb-hint">Tocá el cartel para cambiar el color del neón</span>
+      </button>
+    </div>
+  </section>
+
+  <section id="s-pc" data-k="pc">
+    <div class="card">
+      <p class="eyebrow">Parada 3 · Punta Cana</p>
+      <h2>Sol, mar y de vuelta a casa para festejar</h2>
+      <p>Después de la playa vuelvo a <span data-f="ciudad">Buenos Aires</span>. La fiesta es en:</p>
+      <div class="venue">
+        <strong data-f="salon">Salón Aurora</strong>
+        <span data-f="direccion">Av. del Libertador 1234, Buenos Aires</span>
+        <span>De <span data-f="horario">21 a 5 h</span></span>
+      </div>
+      <a class="btn" id="mapBtn" href="https://www.google.com/maps" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Cómo llegar</a>
+      <div class="sea" id="sea" role="button" tabindex="0" aria-label="Mar de Punta Cana, tocá para hacer olas">
+        <svg class="w1" viewBox="0 0 1200 28" preserveAspectRatio="none" aria-hidden="true"><path fill="#3fd6c6" d="M0 16 Q75 4 150 16 T300 16 T450 16 T600 16 T750 16 T900 16 T1050 16 T1200 16 V28 H0Z"/></svg>
+        <svg class="w2" viewBox="0 0 1200 28" preserveAspectRatio="none" aria-hidden="true"><path fill="#bff7ef" d="M0 16 Q100 6 200 16 T400 16 T600 16 T800 16 T1000 16 T1200 16 V28 H0Z"/></svg>
+        <span class="hint">Tocá el mar</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-look" data-k="look">
+    <div class="card">
+      <p class="eyebrow">Parada 4 · Fecha y look</p>
+      <h2>Mi otra pasión: el maquillaje</h2>
+      <p>La fecha está escondida debajo del polvo. Pasá la brochita para descubrirla.</p>
+      <div class="scratch" id="scratch">
+        <div class="reveal" aria-live="polite">
+          <span class="r-day" id="rDay">Sábado</span>
+          <span class="r-date" id="rDate">13 de marzo de 2027</span>
+          <span class="r-time">Desde las <span data-f="hora">21:00</span></span>
+        </div>
+        <canvas id="scratchCv" aria-label="Polvo compacto: pasá el dedo para descubrir la fecha"></canvas>
+        <div class="brush idle" id="brush" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><defs><linearGradient id="gBh" x1="0" x2="1"><stop offset="0" stop-color="#3d1a49"/><stop offset="1" stop-color="#8a2d4b"/></linearGradient><linearGradient id="gBf" x1="0" x2="1"><stop offset="0" stop-color="#c99a58"/><stop offset=".5" stop-color="#f8e2b2"/><stop offset="1" stop-color="#b98a4c"/></linearGradient></defs><g transform="rotate(40 32 32)"><rect x="28" y="-8" width="8" height="36" rx="4" fill="url(#gBh)"/><rect x="26.5" y="26" width="11" height="10" rx="2" fill="url(#gBf)"/><path d="M26.5 36C21 44 21 54 32 61C43 54 43 44 37.5 36Z" fill="#f6c6cf"/><path d="M29 40C27 47 28 53 32 58" stroke="#e39aab" stroke-width="1.6" fill="none"/></g></svg>
+        </div>
+      </div>
+      <a class="btn" id="calBtn" href="https://calendar.google.com" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm12 7H5v10h14z"/></svg>Agendar en mi calendario</a>
+      <h3>Dress code: <span data-f="dressCode">Elegante</span></h3>
+      <p>Tocá un tono de la paleta para inspirar tu look.</p>
+      <div class="compact" id="palette"></div>
+      <div class="swatch" id="swatch" aria-live="polite">
+        <svg viewBox="0 0 120 46" aria-hidden="true"><defs><linearGradient id="gSw" x1="0" x2="1"><stop offset="0" id="sw1" stop-color="#f7e0b5"/><stop offset="1" id="sw2" stop-color="#d9b27c"/></linearGradient></defs><path fill="url(#gSw)" d="M6 26C18 9 40 7 62 13C80 18 98 9 114 11C120 20 113 31 100 33C80 37 62 30 42 35C25 38 9 37 6 26Z"/></svg>
+        <div><b id="swName">Elegí un tono</b><span id="swTip">Cada color trae una idea para tu look.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-regalo" data-k="regalo">
+    <div class="card">
+      <p class="eyebrow">Parada 5 · Regalo</p>
+      <h2>Un sobre para mi viaje a Nueva York</h2>
+      <p>Si querés hacerme un regalo, podés sumar a la plata que me llevo a Nueva York. Tocá el sobre para ver los datos para transferir.</p>
+      <button class="env" id="env" type="button" aria-expanded="false" aria-controls="giftData" aria-label="Abrir el sobre con los datos para transferir">
+        <span class="env-back"></span>
+        <span class="env-letter"><b>Fondo de viaje</b><i>Nueva York · NYC</i><svg class="sky" id="sky" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"></svg></span>
+        <span class="env-front"></span>
+        <span class="env-flap"></span>
+        <span class="env-seal">NY</span>
+      </button>
+      <p class="env-hint" id="envHint">Tocá el sobre para abrirlo</p>
+      <div id="giftData" hidden>
+        <dl class="bank" id="bank"></dl>
+        <p class="small" id="giftNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-checkin" data-k="checkin">
+    <div class="card">
+      <p class="eyebrow">Parada 6 · Check-in</p>
+      <h2>Confirmá tu lugar a bordo</h2>
+      <p>Hacé el check-in antes del <span data-f="confirmarAntes">13 de febrero</span> y llevate tu tarjeta de embarque.</p>
+      <div class="flip" id="flip">
+        <form class="face front" id="form" novalidate>
+          <label class="field"><span>Nombre y apellido</span><input id="fName" name="nombre" autocomplete="name" placeholder="Como figura en tu pasaporte" required></label>
+          <fieldset>
+            <legend>¿Viajás conmigo?</legend>
+            <div class="seg">
+              <label><input type="radio" name="va" id="fYes" value="si" checked><span>Sí, voy</span></label>
+              <label><input type="radio" name="va" id="fNo" value="no"><span>No puedo ir</span></label>
+            </div>
+          </fieldset>
+          <div class="field yes-only"><span id="paxLabel">Pasajeros</span>
+            <div class="stepper" role="group" aria-labelledby="paxLabel">
+              <button type="button" id="paxMinus" aria-label="Quitar un pasajero">−</button>
+              <output id="pax" aria-live="polite">1</output>
+              <button type="button" id="paxPlus" aria-label="Sumar un pasajero">+</button>
+            </div>
+          </div>
+          <label class="field yes-only"><span>Menú</span>
+            <select id="fMenu"><option>Sin preferencias</option><option>Vegetariano</option><option>Vegano</option><option>Sin TACC</option></select>
+          </label>
+          <label class="field yes-only"><span>Canción que no puede faltar (opcional)</span><input id="fSong" placeholder="Tema y artista"></label>
+          <label class="field"><span>Un mensaje para <span data-f="nombre">Maite</span> (opcional)</span><textarea id="fMsg" placeholder="Escribile algo lindo"></textarea></label>
+          <p class="small" id="formErr" role="alert" hidden>Escribí tu nombre para hacer el check-in.</p>
+          <button class="btn primary" type="submit">Hacer check-in</button>
+        </form>
+        <div class="face back" id="passFace" inert></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-final" data-k="final">
+    <div class="card bare final">
+      <p class="eyebrow">Destino final</p>
+      <button class="board" id="board" type="button" aria-label="Tablero de salidas: Mis 15, 13 de marzo de 2027, embarque 21 horas. Tocá para verlo de nuevo">
+        <span class="b-head"><span>Salidas</span><span id="clock">--:--</span></span>
+        <span id="rows"></span>
+      </button>
+      <p class="seeyou">¡Te espero a bordo!</p>
+      <p>Traé tu mejor look y ganas de bailar toda la noche.</p>
+      <button class="btn" id="again" type="button">Ver el viaje de nuevo</button>
+    </div>
+  </section>
+</main>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="sweep" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+
+<div id="intro">
+  <p class="kicker">Tenés un pasaporte esperándote</p>
+  <div class="pp-stage" id="ppStage">
+    <div class="pp-float">
+      <div class="pp" id="pp" role="button" tabindex="0" aria-label="Abrir el pasaporte">
+        <div class="pp-page">
+          <div class="pp-head">Pasaporte de invitado · Mis XV</div>
+          <div class="pp-id">
+            <div class="pp-photo" id="ppPhoto">M</div>
+            <dl class="pp-f">
+              <dt>Titular</dt><dd data-f="nombre">Maite</dd>
+              <dt>Evento</dt><dd>Mis 15</dd>
+              <dt>Destino</dt><dd data-f="ciudad">Buenos Aires</dd>
+              <dt>Pasajero/a</dt><dd id="ppGuest">Invitado especial</dd>
+            </dl>
+          </div>
+          <div class="pp-sign" data-f="nombre">Maite</div>
+          <div class="mrz" id="mrz">P&lt;ARGMIS&lt;XV&lt;&lt;MAITE&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br>XV2027&lt;&lt;INVITADO&lt;ESPECIAL&lt;&lt;&lt;&lt;</div>
+        </div>
+        <div class="pp-cover">
+          <div class="pp-face pp-front">
+            <span class="t1 foil">PASAPORTE</span>
+            <svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b98a4c"/><stop offset=".45" stop-color="#f8e2b2"/><stop offset="1" stop-color="#c99a58"/></linearGradient></defs><g fill="none" stroke="url(#gGold)" stroke-width="2"><circle cx="50" cy="50" r="30"/><ellipse cx="50" cy="50" rx="13" ry="30"/><path d="M20 50h60M24 35h52M24 65h52"/><ellipse cx="50" cy="50" rx="46" ry="15" transform="rotate(-22 50 50)" stroke-dasharray="3 4"/></g><path fill="url(#gGold)" transform="translate(84 25) rotate(60) scale(.75) translate(-12 -12)" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+            <span class="t2 foil">Mis 15</span>
+            <span class="nm foil" data-f="nombre">Maite</span>
+            <svg class="chipic" viewBox="0 0 40 26" aria-hidden="true"><g fill="none" stroke="url(#gGold)" stroke-width="2"><rect x="1" y="1" width="38" height="24" rx="3"/><circle cx="20" cy="13" r="6"/><path d="M1 13h13M26 13h13"/></g></svg>
+          </div>
+          <div class="pp-face pp-back">
+            <p>Este pasaporte habilita a su portador a viajar a los 15 de <span data-f="nombre">Maite</span>.</p>
+            <div class="visa">VISA<br>ADMITIDO · XV</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="kicker" id="introHint" aria-live="polite">Tocá el pasaporte para abrirlo</p>
+  <div class="intro-actions" id="introActions" hidden>
+    <button class="btn primary" id="go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Despegar con música</button>
+    <button class="link" id="goQuiet" type="button">Entrar sin música</button>
+  </div>
+</div>
+
+<script>window.echarts={registerMap:function(n,g){window.__geo=g;}};</script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   DATOS DE LA FIESTA: cambiá estos valores por los reales
+   ========================================================= */
+const CONFIG = {
+  ejemplo: true,                        // false cuando ya estén los datos reales
+  nombre: 'Maite',
+  fecha: '2027-03-13T21:00:00-03:00',   // inicio de la fiesta (hora de Argentina)
+  duracionHoras: 8,
+  diaSemana: 'Sábado',
+  fechaLarga: '13 de marzo de 2027',
+  fechaCorta: '13 MAR 2027',
+  hora: '21:00',
+  horario: '21 a 5 h',
+  salon: 'Salón Aurora',
+  direccion: 'Av. del Libertador 1234, Buenos Aires',
+  ciudad: 'Buenos Aires',
+  confirmarAntes: '13 de febrero',
+  whatsapp: '',                         // número con código de país, sin + ni espacios (ej. 5491123456789)
+  maxPasajeros: 4,
+  dressCode: 'Elegante',
+  musica: '',                           // archivo .mp3 publicado junto a la página (ej. 'cancion.mp3')
+  regalo: {                             // datos para transferir (vacío = "Falta cargar" y sin botón de copiar)
+    alias: '',
+    cbu: '',
+    titular: '',
+    banco: '',
+  },
+  casa:      { id:'home', code:'BUE', nombre:'Buenos Aires', lat:-34.6037, lon:-58.3816, dir:'up' },
+  europa: [
+    { id:'mad', code:'MAD', nombre:'Madrid',    lat:40.4168, lon:-3.7038, dir:'left',  foto:'' },
+    { id:'bcn', code:'BCN', nombre:'Barcelona', lat:41.3874, lon:2.1686,  dir:'right', foto:'' },
+    { id:'par', code:'PAR', nombre:'París',     lat:48.8566, lon:2.3522,  dir:'down',  foto:'' },
+    { id:'lon', code:'LON', nombre:'Londres',   lat:51.5074, lon:-0.1278, dir:'left',  foto:'' },
+    { id:'ams', code:'AMS', nombre:'Ámsterdam', lat:52.3676, lon:4.9041,  dir:'right', foto:'' },
+    { id:'rom', code:'ROM', nombre:'Roma',      lat:41.9028, lon:12.4964, dir:'right', foto:'' },
+  ],
+  nuevaYork: { id:'nyc', code:'NYC', nombre:'Nueva York', lat:40.7128, lon:-74.0060, dir:'up' },
+  puntaCana: { id:'puj', code:'PUJ', nombre:'Punta Cana', lat:18.5820, lon:-68.4055, dir:'down' },
+  paleta: [
+    { n:'Champagne',  a:'#fbe7c2', b:'#d4aa6e', tip:'Brillo suave para accesorios y ojos.' },
+    { n:'Oro rosa',   a:'#f6cdbd', b:'#c27c69', tip:'Combina con vestidos claros u oscuros.' },
+    { n:'Malva',      a:'#e2b0d0', b:'#8e4f7c', tip:'Para un look romántico.' },
+    { n:'Bronce',     a:'#eab27a', b:'#87512c', tip:'Cálido y elegante para la noche.' },
+    { n:'Azul noche', a:'#8b98e6', b:'#262a64', tip:'Un clásico que nunca falla.' },
+    { n:'Rosa XV',    a:'#ffc6d9', b:'#e0628f', tip:'Este tono está reservado para la quinceañera.', reservado:true },
+  ],
+};
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plain = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const vibrate = ms => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (e) {} };
+const PLANE = '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>';
+
+/* ---------- invitado personalizado: ?n=Familia%20Pérez&p=4  o  #familia-perez-4 ---------- */
+function readGuest() {
+  let n = '', p = 0;
+  try { const q = new URLSearchParams(location.search); n = q.get('n') || q.get('invitado') || ''; p = parseInt(q.get('p') || q.get('pases') || '0', 10) || 0; } catch (e) {}
+  if (!n && location.hash.length > 1) {
+    const h = decodeURIComponent(location.hash.slice(1));
+    const m = h.match(/^(.*?)(?:-(\d{1,2}))?$/);
+    if (m && m[1]) { n = m[1].replace(/[-_]+/g, ' ').trim().replace(/(^|\s)\S/g, c => c.toUpperCase()); p = m[2] ? +m[2] : 0; }
+  }
+  return { n: n.slice(0, 40), p: clamp(p, 0, 20) };
+}
+const G = readGuest();
+
+/* ---------- textos ---------- */
+$$('[data-f]').forEach(el => { const v = CONFIG[el.dataset.f]; if (v != null && v !== '') el.textContent = v; });
+$('#ppPhoto').textContent = CONFIG.nombre.charAt(0);
+$('#rDay').textContent = CONFIG.diaSemana;
+$('#rDate').textContent = CONFIG.fechaLarga;
+$('#sample').hidden = !CONFIG.ejemplo;
+$('#count').textContent = `0 de ${CONFIG.europa.length} sellos`;
+if (G.n) {
+  $('#hello').textContent = G.p > 1 ? `${G.n}, tienen ${G.p} lugares reservados` : `${G.n}, tenés un lugar reservado`;
+  $('#ppGuest').textContent = G.n;
+  $('#fName').value = G.n;
+}
+(() => {
+  const pad = (s, n) => (s + '<'.repeat(n)).slice(0, n);
+  const nm = plain(CONFIG.nombre).replace(/[^A-Z]/g, '');
+  const gs = plain(G.n || 'Invitado especial').replace(/[^A-Z ]/g, '').replace(/\s+/g, '<');
+  $('#mrz').innerHTML = esc(pad(`P<ARGMIS<XV<<${nm}`, 30)) + '<br>' + esc(pad(`XV${CONFIG.fecha.slice(0,4)}<<${gs}`, 30));
+})();
+const start = new Date(CONFIG.fecha);
+const gcal = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+$('#calBtn').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+  + '&text=' + encodeURIComponent(`Mis 15 de ${CONFIG.nombre}`)
+  + '&dates=' + gcal(start) + '/' + gcal(new Date(start.getTime() + CONFIG.duracionHoras * 36e5))
+  + '&location=' + encodeURIComponent(`${CONFIG.salon}, ${CONFIG.direccion}`)
+  + '&details=' + encodeURIComponent('¡Te espero a bordo!');
+$('#mapBtn').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${CONFIG.salon}, ${CONFIG.direccion}`);
+
+/* =========================================================
+   Sonido: música (archivo o sintetizada) y efectos
+   ========================================================= */
+const Sound = { ctx:null, out:null, on:false, synth:null, el:null, noise:null };
+Sound.init = () => {
+  if (Sound.ctx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  Sound.ctx = new AC();
+  Sound.out = Sound.ctx.createGain(); Sound.out.gain.value = .7; Sound.out.connect(Sound.ctx.destination);
+  const b = Sound.ctx.createBuffer(1, Sound.ctx.sampleRate * .5, Sound.ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  Sound.noise = b;
+  return true;
+};
+Sound.start = () => {
+  if (!Sound.init()) return;
+  Sound.ctx.resume().catch(() => {});
+  Sound.on = true;
+  if (CONFIG.musica) {
+    if (!Sound.el) { Sound.el = new Audio(CONFIG.musica); Sound.el.loop = true; Sound.el.volume = .8; }
+    Sound.el.play().catch(() => {});
+  } else if (!Sound.synth) Sound.synth = startSynth(Sound.ctx, Sound.out);
+  musicUI();
+};
+Sound.stop = () => { Sound.on = false; if (Sound.ctx) Sound.ctx.suspend().catch(() => {}); if (Sound.el) Sound.el.pause(); musicUI(); };
+Sound.toggle = () => Sound.on ? Sound.stop() : Sound.start();
+function env(g, t, a, d, peak) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+Sound.blip = (freqs, dur = .5, vol = .08, type = 'sine', gap = .08) => {
+  const c = Sound.ctx; if (!Sound.on || !c) return;
+  const t = c.currentTime;
+  freqs.forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; env(g, t + i * gap, .01, dur, vol); o.connect(g); g.connect(Sound.out); o.start(t + i * gap); o.stop(t + i * gap + dur + .1); });
+};
+Sound.chime = () => Sound.blip([1318.5, 1760, 2093], .6, .06);
+Sound.thump = () => {
+  const c = Sound.ctx; if (!Sound.on || !c) return;
+  const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = Sound.noise; f.type = 'lowpass'; f.frequency.value = 700; env(g, t, .005, .14, .5);
+  s.connect(f); f.connect(g); g.connect(Sound.out); s.start(t); s.stop(t + .2);
+  Sound.blip([95], .16, .3);
+};
+Sound.tick = () => {
+  const c = Sound.ctx; if (!Sound.on || !c) return;
+  const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = Sound.noise; f.type = 'bandpass'; f.frequency.value = 2400; env(g, t, .002, .025, .08);
+  s.connect(f); f.connect(g); g.connect(Sound.out); s.start(t); s.stop(t + .05);
+};
+function startSynth(ctx, out) {
+  const bpm = 92, spb = 60 / bpm, step = spb / 2;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const chords = [[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+  const delay = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain();
+  delay.delayTime.value = spb * .75; fb.gain.value = .3; wet.gain.value = .3;
+  lp.connect(out); lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(out);
+  const note = (f, t, dur, type, vol, dest) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; env(g, t, Math.min(.02, dur / 4), dur, vol); o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05); };
+  const pad = (ch, t) => ch.forEach(m => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = mtof(m); o.detune.value = (Math.random() - .5) * 10; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.03, t + .9); g.gain.setTargetAtTime(.0001, t + spb * 4 - .3, .45); o.connect(g); g.connect(lp); o.start(t); o.stop(t + spb * 4 + 2.5); });
+  const kick = t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + .25); g.gain.setValueAtTime(.28, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(out); o.start(t); o.stop(t + .4); };
+  const hat = (t, v) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = Sound.noise; f.type = 'highpass'; f.frequency.value = 7000; env(g, t, .002, .05, v); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + .08); };
+  const arp = [0,1,2,3,2,1,3,2];
+  let i = 0, next = ctx.currentTime + .1;
+  const schedule = () => {
+    if (next < ctx.currentTime - .1) next = ctx.currentTime + .05;
+    while (next < ctx.currentTime + .25) {
+      const bar = Math.floor(i / 8) % 4, s = i % 8, ch = chords[bar];
+      if (s === 0) { pad(ch, next); note(mtof(ch[0] - 12), next, spb * 1.8, 'sine', .12, out); }
+      if (s === 4) note(mtof(ch[0] - 12), next, spb * 1.5, 'sine', .1, out);
+      if (s % 4 === 0) kick(next);
+      if (s % 2 === 1) hat(next, .04);
+      note(mtof(ch[arp[s]] + 12), next, .35, 'triangle', .045, lp);
+      next += step; i++;
+    }
+  };
+  schedule();
+  return setInterval(schedule, 60);
+}
+function musicUI() { const b = $('#musicBtn'); b.classList.toggle('on', Sound.on); b.setAttribute('aria-label', Sound.on ? 'Pausar música' : 'Activar música'); }
+$('#musicBtn').addEventListener('click', Sound.toggle);
+document.addEventListener('visibilitychange', () => {
+  if (!Sound.ctx) return;
+  if (document.hidden) { Sound.ctx.suspend().catch(() => {}); if (Sound.el) Sound.el.pause(); }
+  else if (Sound.on) { Sound.ctx.resume().catch(() => {}); if (Sound.el) Sound.el.play().catch(() => {}); }
+});
+
+/* =========================================================
+   Efectos: confeti y brillitos
+   ========================================================= */
+const FX = (() => {
+  const cv = $('#fx'), x = cv.getContext('2d'), parts = []; let W = 0, H = 0, dpr = 1, run = false;
+  const COLS = ['#efcd97', '#f6b5c4', '#4be3d0', '#ffffff', '#ff6fa8', '#b78cff'];
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener('resize', size);
+  const loop = () => {
+    x.clearRect(0, 0, W, H);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.r += p.vr; p.life -= p.decay;
+      if (p.life <= 0 || p.y > H + 40) { parts.splice(i, 1); continue; }
+      x.globalAlpha = Math.min(1, p.life * 2); x.fillStyle = p.c;
+      if (p.t === 'c') { x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); x.restore(); }
+      else if (p.t === 'b') {
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, .4 + .6 * Math.abs(Math.cos(p.r * 3)));
+        x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        x.strokeStyle = '#2f8a4e'; x.lineWidth = 1.5; x.strokeRect(-p.w / 2 + 2.5, -p.h / 2 + 2.5, p.w - 5, p.h - 5);
+        x.fillStyle = '#2f8a4e'; x.font = '700 11px Manrope, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('$', 0, .5);
+        x.restore();
+      }
+      else { const s = p.s * (0.6 + p.life * .6); x.beginPath(); x.moveTo(p.x, p.y - s); x.quadraticCurveTo(p.x, p.y, p.x + s, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y + s); x.quadraticCurveTo(p.x, p.y, p.x - s, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y - s); x.fill(); }
+    }
+    x.globalAlpha = 1;
+    if (parts.length) requestAnimationFrame(loop); else run = false;
+  };
+  const go = () => { if (!run) { run = true; requestAnimationFrame(loop); } };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  return {
+    confetti(cx, cy, n = 120, power = 1) {
+      if (RM) n = Math.min(n, 20);
+      for (let i = 0; i < n; i++) parts.push({ t:'c', x:cx, y:cy, vx:(Math.random() - .5) * 11 * power, vy:-(Math.random() * 10 + 4) * power, g:.24, r:Math.random() * 6, vr:(Math.random() - .5) * .35, w:6 + Math.random() * 6, h:4 + Math.random() * 5, c:pick(COLS), life:1, decay:.005 + Math.random() * .006 });
+      go();
+    },
+    bills(cx, cy, n = 14) {
+      if (RM) n = Math.min(n, 4);
+      for (let i = 0; i < n; i++) parts.push({ t:'b', x:cx, y:cy, vx:(Math.random() - .5) * 9, vy:-(Math.random() * 8 + 5), g:.17, r:(Math.random() - .5) * 1.2, vr:(Math.random() - .5) * .12, w:34, h:17, c:'#86d6a0', life:1, decay:.006 + Math.random() * .004 });
+      go();
+    },
+    sparkle(cx, cy, n = 12, cols) {
+      for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = Math.random() * 3 + .6; parts.push({ t:'s', x:cx, y:cy, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - .6, g:.03, r:0, vr:0, s:2 + Math.random() * 5, c:pick(cols || COLS), life:1, decay:.018 + Math.random() * .02 }); }
+      go();
+    },
+  };
+})();
+const centerOf = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+/* =========================================================
+   Globo 3D
+   ========================================================= */
+const SECS = $$('main section');
+const KEYS = SECS.map(s => s.dataset.k);
+const EU = CONFIG.europa;
+const STOPS = [CONFIG.casa, ...EU, CONFIG.nuevaYork, CONFIG.puntaCana];
+const BY = Object.fromEntries(STOPS.map(s => [s.id, s]));
+const LEGS = [];
+{ let prev = 'home'; EU.forEach(c => { LEGS.push([prev, c.id]); prev = c.id; }); LEGS.push([prev, 'home'], ['home','nyc'], ['nyc','puj'], ['puj','home']); }
+const E = EU.length;
+const euCenter = { lat: EU.reduce((a, c) => a + c.lat, 0) / E, lon: EU.reduce((a, c) => a + c.lon, 0) / E };
+const PLAN = {
+  hero:    { spin:true,  k:1.0,  route:0 },
+  europa:  { focus:euCenter, k:.3, route:E, pins:EU.map(c => c.id) },
+  vuelta:  { focus:BY.home, k:.8,  route:E + 1, pins:['home'] },
+  ny:      { focus:BY.nyc, k:.5,  route:E + 2, pins:['nyc'] },
+  pc:      { focus:BY.puj, k:.5,  route:E + 3, pins:['puj'] },
+  look:    { spin:true,  k:1.2,  route:E + 3.5 },
+  regalo:  { focus:BY.nyc, k:.55, route:E + 3.65, pins:['nyc'] },
+  checkin: { spin:true,  k:1.35, route:E + 3.85 },
+  final:   { focus:BY.home, k:.62, route:E + 4, pins:['home'] },
+};
+
+let secF = 0, active = 0, centers = [];
+function measure() { centers = SECS.map(s => { const r = s.getBoundingClientRect(); return r.top + scrollY + r.height / 2; }); }
+function readSection() {
+  const vc = scrollY + innerHeight * .55;
+  if (!centers.length || vc <= centers[0]) return 0;
+  for (let i = 0; i < centers.length - 1; i++) if (vc < centers[i + 1]) return i + (vc - centers[i]) / (centers[i + 1] - centers[i]);
+  return centers.length - 1;
+}
+const mainRO = new ResizeObserver(measure); mainRO.observe($('#trip'));
+addEventListener('resize', measure);
+
+const Globe = (() => {
+  if (!window.THREE) return null;
+  const canvas = $('#globe');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' }); }
+  catch (e) { return null; }
+  const PR = Math.min(devicePixelRatio || 1, 1.75);
+  renderer.setPixelRatio(PR);
+  renderer.setClearColor(0x1b0a23, 1);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, .05, 200);
+  camera.position.set(0, 0, 6);
+  const globe = new THREE.Group(); scene.add(globe);
+  const D2R = Math.PI / 180, TAN = Math.tan(20 * D2R);
+  const ll2v = (lat, lon, r = 1) => { const ph = (90 - lat) * D2R, th = (lon + 180) * D2R; return new THREE.Vector3(-r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(th)); };
+
+  const VS = 'varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}';
+  const ocean = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 54), new THREE.ShaderMaterial({
+    uniforms: { c1:{ value:new THREE.Color('#240c31') }, c2:{ value:new THREE.Color('#6a2a5c') }, rim:{ value:new THREE.Color('#f6b5c4') } },
+    vertexShader: VS,
+    fragmentShader: 'uniform vec3 c1;uniform vec3 c2;uniform vec3 rim;varying vec3 vN;varying vec3 vV;void main(){float f=1.0-max(dot(vN,vV),0.0);float l=max(dot(vN,normalize(vec3(-0.45,0.55,0.75))),0.0);vec3 col=mix(c1,c2,l*0.85);col+=rim*pow(f,2.6)*0.55;gl_FragColor=vec4(col,1.0);}',
+  }));
+  ocean.renderOrder = 1; globe.add(ocean);
+
+  const atm = new THREE.Mesh(new THREE.SphereGeometry(1.17, 56, 40), new THREE.ShaderMaterial({
+    uniforms: { c:{ value:new THREE.Color('#f39bb8') } }, vertexShader: VS,
+    fragmentShader: 'uniform vec3 c;varying vec3 vN;void main(){float i=pow(max(0.0,0.64-dot(vN,vec3(0.0,0.0,1.0))),3.0);gl_FragColor=vec4(c*i*0.75,1.0);}',
+    side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+  }));
+  scene.add(atm);
+
+  /* continentes en puntitos, a partir del mapa mundial */
+  function decodeGeo(json) {
+    if (!json.UTF8Encoding) return json;
+    const sc = json.UTF8Scale || 1024;
+    const dec = (str, off) => { const out = []; let px = off[0], py = off[1]; for (let i = 0; i < str.length; i += 2) { let a = str.charCodeAt(i) - 64, b = str.charCodeAt(i + 1) - 64; a = (a >> 1) ^ (-(a & 1)); b = (b >> 1) ^ (-(b & 1)); a += px; b += py; px = a; py = b; out.push([a / sc, b / sc]); } return out; };
+    json.features.forEach(f => {
+      const g = f.geometry; if (!g) return;
+      g.coordinates.forEach((c, i) => {
+        if (g.type === 'Polygon') g.coordinates[i] = dec(c, g.encodeOffsets[i]);
+        else if (g.type === 'MultiPolygon') c.forEach((poly, j) => { c[j] = dec(poly, g.encodeOffsets[i][j]); });
+      });
+    });
+    json.UTF8Encoding = false;
+    return json;
+  }
+  function landMask() {
+    const geo = window.__geo; if (!geo || !geo.features) return null;
+    try { decodeGeo(geo); } catch (e) { return null; }
+    const MW = 1440, MH = 720, c = document.createElement('canvas'); c.width = MW; c.height = MH;
+    const x = c.getContext('2d'); x.fillStyle = '#fff';
+    const drawPoly = rings => {
+      if (!Array.isArray(rings)) return;
+      let cross = false;
+      rings.forEach(r => { for (let i = 1; i < r.length; i++) if (Math.abs(r[i][0] - r[i - 1][0]) > 180) cross = true; });
+      const pass = shift => { x.beginPath(); rings.forEach(r => { r.forEach((pt, i) => { let lon = pt[0]; if (cross && lon < 0) lon += 360; const px = (lon + shift + 180) / 360 * MW, py = (90 - pt[1]) / 180 * MH; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.closePath(); }); x.fill('evenodd'); };
+      pass(0); if (cross) pass(-360);
+    };
+    geo.features.forEach(f => { const g = f.geometry; if (!g) return; if (g.type === 'Polygon') drawPoly(g.coordinates); else if (g.type === 'MultiPolygon') g.coordinates.forEach(drawPoly); });
+    const d = x.getImageData(0, 0, MW, MH).data;
+    return (lat, lon) => { const px = clamp(Math.floor((lon + 180) / 360 * MW), 0, MW - 1), py = clamp(Math.floor((90 - lat) / 180 * MH), 0, MH - 1); return d[(py * MW + px) * 4 + 3] > 120; };
+  }
+  const isLand = landMask();
+  const small = innerWidth < 700;
+  const dotWorld = small ? .015 : .012;
+  const dotMat = new THREE.ShaderMaterial({
+    uniforms: { uSize:{ value:1 }, uPR:{ value:PR }, cA:{ value:new THREE.Color('#efcd97') }, cB:{ value:new THREE.Color('#f6b5c4') } },
+    vertexShader: 'uniform float uSize;uniform float uPR;attribute float aR;varying float vR;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=uSize*uPR/(-mv.z);vR=aR;gl_Position=projectionMatrix*mv;}',
+    fragmentShader: 'uniform vec3 cA;uniform vec3 cB;varying float vR;void main(){vec2 p=gl_PointCoord-0.5;float d=length(p);if(d>0.5)discard;gl_FragColor=vec4(mix(cA,cB,vR),smoothstep(0.5,0.18,d));}',
+    transparent: true, depthWrite: false,
+  });
+  if (isLand) {
+    const N = small ? 15000 : 24000, pos = [], ar = [], ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), th = i * ga, vx = Math.cos(th) * r, vz = Math.sin(th) * r;
+      const lat = Math.asin(y) / D2R; let lon = Math.atan2(vz, -vx) / D2R - 180; if (lon < -180) lon += 360;
+      if (isLand(lat, lon)) { pos.push(vx * 1.004, y * 1.004, vz * 1.004); ar.push(Math.random() < .25 ? .85 + Math.random() * .15 : Math.random() * .35); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aR', new THREE.Float32BufferAttribute(ar, 1));
+    const pts = new THREE.Points(g, dotMat); pts.renderOrder = 2; globe.add(pts);
+  } else {
+    const v = [];
+    for (let lat = -60; lat <= 60; lat += 20) for (let lon = -180; lon < 180; lon += 4) v.push(ll2v(lat, lon, 1.003), ll2v(lat, lon + 4, 1.003));
+    for (let lon = -180; lon < 180; lon += 20) for (let lat = -84; lat < 84; lat += 4) v.push(ll2v(lat, lon, 1.003), ll2v(lat + 4, lon, 1.003));
+    const g = new THREE.BufferGeometry().setFromPoints(v);
+    globe.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color:'#efcd97', transparent:true, opacity:.3 })));
+  }
+
+  /* estrellas */
+  {
+    const n = small ? 900 : 1600, p = [], s = [];
+    for (let i = 0; i < n; i++) { const v = new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(40 + Math.random() * 30); p.push(v.x, v.y, v.z); s.push(Math.random()); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 1));
+    var starMat = new THREE.ShaderMaterial({
+      uniforms: { uT:{ value:0 }, uPR:{ value:PR } },
+      vertexShader: 'uniform float uT;uniform float uPR;attribute float aS;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=(1.0+aS*2.4)*uPR;vA=0.3+0.7*abs(sin(uT*(0.4+aS)+aS*40.0));gl_Position=projectionMatrix*mv;}',
+      fragmentShader: 'varying float vA;void main(){vec2 p=gl_PointCoord-0.5;float d=length(p);if(d>0.5)discard;gl_FragColor=vec4(1.0,0.93,0.96,vA*smoothstep(0.5,0.0,d));}',
+      transparent: true, depthWrite: false,
+    });
+    var stars = new THREE.Points(g, starMat); scene.add(stars);
+  }
+
+  /* marcadores */
+  const tex = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 64; draw(c.getContext('2d')); return new THREE.CanvasTexture(c); };
+  const dotTex = tex(x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.22, '#fff'); g.addColorStop(.45, 'rgba(255,220,170,.55)'); g.addColorStop(1, 'rgba(255,200,160,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+  const ringTex = tex(x => { x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(32, 32, 26, 0, Math.PI * 2); x.stroke(); });
+  const markers = {};
+  STOPS.forEach((s, i) => {
+    const grp = new THREE.Group(); grp.position.copy(ll2v(s.lat, s.lon, 1.012));
+    const dot = new THREE.Sprite(new THREE.SpriteMaterial({ map:dotTex, color:s.id === 'home' ? '#4be3d0' : '#ffe2b0', depthWrite:false, transparent:true }));
+    dot.scale.setScalar(.06);
+    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map:ringTex, color:'#f6b5c4', depthWrite:false, transparent:true, blending:THREE.AdditiveBlending }));
+    grp.add(dot, ring); globe.add(grp);
+    markers[s.id] = { grp, dot, ring, phase:i * .7 };
+  });
+
+  /* rutas */
+  const arcPts = (a, b, n = 72) => {
+    const va = ll2v(a.lat, a.lon).normalize(), vb = ll2v(b.lat, b.lon).normalize(), ang = va.angleTo(vb), h = .03 + ang * .2, out = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, s = Math.sin(ang); const v = va.clone().multiplyScalar(Math.sin((1 - t) * ang) / s).add(vb.clone().multiplyScalar(Math.sin(t * ang) / s)); v.multiplyScalar(1.006 + h * Math.sin(Math.PI * t)); out.push(v); }
+    return out;
+  };
+  const SEG = 72, RAD = 6;
+  const legs = LEGS.map(([a, b], i) => {
+    const pts = arcPts(BY[a], BY[b], SEG);
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SEG, i < E ? .0025 : .0045, RAD, false);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: i <= E ? '#efcd97' : '#f6b5c4', transparent:true, opacity:.95 }));
+    geo.setDrawRange(0, 0); globe.add(mesh);
+    return { pts, geo };
+  });
+
+  /* avioncito */
+  const plane = new THREE.Group();
+  {
+    const m1 = new THREE.MeshBasicMaterial({ color:'#fff6fa' }), m2 = new THREE.MeshBasicMaterial({ color:'#f6b5c4' });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.09, .06, 1, 10), m1); body.rotation.x = Math.PI / 2;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(.09, .24, 10), m1); nose.rotation.x = Math.PI / 2; nose.position.z = .62;
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.1, .03, .26), m2); wing.position.z = .06;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(.42, .025, .14), m2); tail.position.z = -.42;
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(.025, .24, .16), m2); fin.position.set(0, .12, -.42);
+    plane.add(body, nose, wing, tail, fin);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map:dotTex, color:'#ffd9e4', transparent:true, depthWrite:false, blending:THREE.AdditiveBlending }));
+    glow.scale.setScalar(2.2); plane.add(glow);
+  }
+  globe.add(plane);
+  const basis = new THREE.Matrix4(), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3();
+  function placePlane(p) {
+    const L = legs.length; p = clamp(p, 0, L);
+    let li = Math.min(L - 1, Math.floor(p)), f = p - li;
+    if (p >= L) { li = L - 1; f = 1; }
+    const pts = legs[li].pts, fi = f * SEG, i0 = Math.min(SEG - 1, Math.floor(fi)), t = fi - i0;
+    const pos = pts[i0].clone().lerp(pts[i0 + 1], t);
+    vz.subVectors(pts[i0 + 1], pts[i0]).normalize();
+    vy.copy(pos).normalize(); vy.sub(vz.clone().multiplyScalar(vy.dot(vz))).normalize();
+    vx.crossVectors(vy, vz);
+    basis.makeBasis(vx, vy, vz);
+    plane.quaternion.setFromRotationMatrix(basis);
+    plane.position.copy(pos).multiplyScalar(1.004);
+    legs.forEach((lg, i) => { const k = i < li ? 1 : i > li ? 0 : f; lg.geo.setDrawRange(0, Math.floor(k * SEG) * RAD * 6); });
+  }
+  function routePos(p, out) {
+    const L = legs.length; p = clamp(p, 0, L);
+    let li = Math.min(L - 1, Math.floor(p)), f = p - li;
+    if (p >= L) { li = L - 1; f = 1; }
+    const pts = legs[li].pts, fi = f * SEG, i0 = Math.min(SEG - 1, Math.floor(fi));
+    return out.copy(pts[i0]).lerp(pts[i0 + 1], fi - i0);
+  }
+
+  /* cartelito que acompaña al avión en el regreso de Europa */
+  const tag = document.createElement('div');
+  tag.className = 'pin plane-tag'; tag.setAttribute('aria-hidden', 'true');
+  tag.textContent = `${EU[E - 1].nombre} → ${CONFIG.casa.nombre}`;
+  $('#labels').appendChild(tag);
+
+  /* etiquetas HTML sobre el globo */
+  const DIRS = { up:'translate(-50%,calc(-100% - 12px))', down:'translate(-50%,12px)', left:'translate(calc(-100% - 12px),-50%)', right:'translate(12px,-50%)' };
+  const layer = $('#labels'), pins = {};
+  STOPS.forEach(s => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pin'; b.textContent = s.nombre; b.tabIndex = -1;
+    b.addEventListener('click', () => onPin(s.id)); layer.appendChild(b); pins[s.id] = b;
+  });
+
+  /* tamaño y encuadre */
+  let W = 1, H = 1, portrait = true, fitDist = 4;
+  function layout() {
+    W = innerWidth; H = innerHeight; portrait = !(W >= 860 && W >= H);
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    if (portrait) camera.setViewOffset(W, H, 0, H * .24, W, H); else camera.setViewOffset(W, H, W * .22, 0, W, H);
+    camera.updateProjectionMatrix();
+    fitDist = portrait ? Math.max(1 / (.86 * TAN * Math.min(1, camera.aspect)), 1 / (.5 * TAN)) : 1 / (.78 * TAN);
+    dotMat.uniforms.uSize.value = dotWorld * H / (2 * TAN);
+  }
+  layout(); addEventListener('resize', layout);
+
+  /* interacción: arrastrar para girar */
+  let dragging = false, px = 0, py = 0, moved = 0, ptype = '', lastTouch = 0;
+  let yaw = 2.2, pitch = .3, dist = 8, spinYaw = 2.2, userYaw = 0, userPitch = 0, focusOverride = null, routeP = 0;
+  canvas.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; moved = 0; ptype = e.pointerType; canvas.classList.add('drag'); lastTouch = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    userYaw += dx * .0055 * Math.max(.35, (dist - 1) / 3);
+    if (ptype === 'mouse') userPitch = clamp(userPitch + dy * .004, -.9, .9);
+    lastTouch = performance.now();
+  });
+  const endDrag = e => {
+    if (!dragging) return; dragging = false; canvas.classList.remove('drag');
+    if (PLAN[KEYS[active]].spin) { spinYaw += userYaw; userYaw = 0; }
+    if (moved < 6 && e.type === 'pointerup') { FX.sparkle(e.clientX, e.clientY, 14); Sound.blip([1568 + Math.random() * 400], .4, .04); }
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  const yawPitch = (lat, lon) => { const p = ll2v(lat, lon); const y = Math.atan2(-p.x, p.z); return [y, Math.atan2(p.y, Math.hypot(p.x, p.z))]; };
+  const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+  const wp = new THREE.Vector3(), nv = new THREE.Vector3(), cv = new THREE.Vector3(), fv = new THREE.Vector3();
+  let last = performance.now(), time = 0, shownKey = '';
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+    const key = KEYS[active], plan = PLAN[key];
+    if (key !== shownKey) { shownKey = key; focusOverride = null; userPitch *= .3; }
+    let tYaw, tPitch;
+    if (plan.spin) { if (!RM && !dragging) spinYaw += dt * .12; tYaw = spinYaw + userYaw; tPitch = .28 + userPitch; if (!dragging) userPitch *= .985; }
+    else {
+      const f = focusOverride || plan.focus, yp = yawPitch(f.lat, f.lon);
+      tYaw = yp[0] + userYaw; tPitch = yp[1] + userPitch;
+      if (!dragging && now - lastTouch > 2600) { userYaw *= .95; userPitch *= .95; }
+      spinYaw = yaw;
+    }
+    /* regreso de Europa: la cámara sigue al avión mientras cruza el océano */
+    const back = routeP - E, flyingBack = back > .02 && back < .98;
+    if (flyingBack) {
+      routePos(Math.min(E + 1, routeP + .1), fv);
+      tYaw = Math.atan2(-fv.x, fv.z) + userYaw; tPitch = Math.atan2(fv.y, Math.hypot(fv.x, fv.z)) + userPitch;
+    }
+    tPitch = clamp(tPitch, -1.25, 1.25);
+    const ease = 1 - Math.exp(-dt * (RM ? 8 : 2.4));
+    yaw += angDiff(tYaw, yaw) * ease; pitch += (tPitch - pitch) * ease;
+    globe.rotation.set(pitch, yaw, 0);
+    const tDist = 1 + (fitDist - 1) * (flyingBack ? Math.max(plan.k, .85) : plan.k);
+    dist += (tDist - dist) * (1 - Math.exp(-dt * 2));
+    camera.position.z = dist;
+
+    /* ruta según el scroll */
+    const i0 = Math.floor(secF), i1 = Math.min(KEYS.length - 1, i0 + 1), fr = secF - i0;
+    const rTarget = PLAN[KEYS[i0]].route + (PLAN[KEYS[i1]].route - PLAN[KEYS[i0]].route) * clamp((fr - .2) / .6, 0, 1);
+    routeP += (rTarget - routeP) * (1 - Math.exp(-dt * 3));
+    placePlane(routeP);
+    plane.scale.setScalar(.016 * dist);
+    {
+      const b2 = routeP - E, on = b2 > .04 && b2 < .97;
+      if (on) {
+        plane.getWorldPosition(wp); camera.getWorldPosition(cv);
+        const facing = nv.copy(wp).normalize().dot(cv.sub(wp).normalize());
+        wp.project(camera);
+        const x = (wp.x + 1) / 2 * W, y = (1 - wp.y) / 2 * H;
+        tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,calc(-100% - 22px))`;
+        tag.classList.toggle('show', facing > .15 && y > 60);
+      } else if (tag.classList.contains('show')) tag.classList.remove('show');
+    }
+
+    /* marcadores que laten */
+    for (const id in markers) {
+      const m = markers[id], t = ((time * .6 + m.phase) % 1);
+      const sc = .04 + t * .08; m.ring.scale.setScalar(sc * dist / 3); m.ring.material.opacity = (1 - t) * .75;
+      m.dot.scale.setScalar(.05 * dist / 3 * (focusOverride && focusOverride.id === id ? 1.7 : 1));
+    }
+    starMat.uniforms.uT.value = time;
+    stars.rotation.y = time * .006;
+
+    /* etiquetas */
+    const want = plan.pins || [];
+    camera.getWorldPosition(cv);
+    STOPS.forEach(s => {
+      const b = pins[s.id], show = want.includes(s.id);
+      if (!show) { if (b.classList.contains('show')) { b.classList.remove('show'); b.tabIndex = -1; } return; }
+      markers[s.id].grp.getWorldPosition(wp);
+      nv.copy(wp).normalize();
+      const facing = nv.dot(cv.clone().sub(wp).normalize());
+      wp.project(camera);
+      const x = (wp.x + 1) / 2 * W, y = (1 - wp.y) / 2 * H;
+      const vis = facing > .2 && x > -40 && x < W + 40 && y > 50 && y < H;
+      b.classList.toggle('show', vis); b.tabIndex = vis ? 0 : -1;
+      b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${DIRS[s.dir] || DIRS.up}`;
+    });
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    focus(s) { focusOverride = s; userYaw = 0; userPitch = 0; },
+    pins,
+  };
+})();
+if (!Globe) document.body.classList.add('nogl');
+
+function onPin(id) {
+  const i = EU.findIndex(c => c.id === id);
+  if (i >= 0) { selectCity(i); return; }
+  if (Globe) Globe.focus(BY[id]);
+  const b = Globe && Globe.pins[id]; if (b) { const [x, y] = centerOf(b); FX.sparkle(x, y, 16); }
+  Sound.chime();
+}
+
+/* =========================================================
+   Barra de itinerario
+   ========================================================= */
+const SI = k => KEYS.indexOf(k);
+const BAR_STOPS = [{ t:'Europa', s:SI('europa'), x:.12 }, { t:'NY', s:SI('ny'), x:.38 }, { t:'Punta Cana', s:SI('pc'), x:.63 }, { t:'Mis 15', s:SI('final'), x:.94, end:true }];
+const BAR_MAP = [[0, .02], [SI('europa'), .12], [SI('vuelta'), .25], [SI('ny'), .38], [SI('pc'), .63], [SI('final'), .94]];
+$('#backRoute').textContent = `Regreso · ${EU[E - 1].nombre} → ${CONFIG.casa.nombre}`;
+$('#route').insertAdjacentHTML('beforeend', BAR_STOPS.map((b, i) => `<button type="button" class="r-stop${b.end ? ' end' : ''}" data-i="${i}" style="left:${b.x * 100}%">${b.t}</button>`).join(''));
+$$('.r-stop').forEach(b => b.addEventListener('click', () => SECS[BAR_STOPS[+b.dataset.i].s].scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block:'start' })));
+function barX(f) { for (let i = 0; i < BAR_MAP.length - 1; i++) { const [a, xa] = BAR_MAP[i], [b, xb] = BAR_MAP[i + 1]; if (f <= b) return xa + (xb - xa) * clamp((f - a) / (b - a), 0, 1); } return BAR_MAP[BAR_MAP.length - 1][1]; }
+function updateBar() {
+  const x = barX(secF), w = $('#route').clientWidth;
+  $('#rPlane').style.transform = `translateX(${(x * w).toFixed(1)}px) rotate(90deg)`;
+  $('#rFill').style.width = (x * 100).toFixed(2) + '%';
+  $$('.r-stop').forEach((b, i) => b.classList.toggle('on', secF >= BAR_STOPS[i].s - .5));
+}
+
+let ticking = false;
+function onScroll() {
+  if (ticking) return; ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    secF = readSection(); active = clamp(Math.round(secF), 0, SECS.length - 1);
+    updateBar();
+  });
+}
+addEventListener('scroll', onScroll, { passive:true });
+addEventListener('resize', onScroll);
+
+/* =========================================================
+   Intro: pasaporte
+   ========================================================= */
+const pp = $('#pp'), stage = $('#ppStage'), intro = $('#intro');
+let opened = false;
+function openPassport() {
+  if (opened) return; opened = true;
+  pp.classList.add('open'); pp.setAttribute('aria-label', 'Pasaporte abierto');
+  $('#introHint').textContent = '¡Listo! Ya tenés tu pasaporte';
+  const [x, y] = centerOf(pp); FX.sparkle(x, y, 30);
+  setTimeout(() => { $('#introActions').hidden = false; $('#go').focus({ preventScroll:true }); }, RM ? 0 : 1150);
+}
+pp.addEventListener('click', openPassport);
+pp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPassport(); } });
+intro.addEventListener('pointermove', e => {
+  if (RM || intro.classList.contains('leave')) return;
+  const dx = e.clientX / innerWidth - .5, dy = e.clientY / innerHeight - .5;
+  stage.style.transform = `rotateX(${(-dy * 14).toFixed(2)}deg) rotateY(${(dx * 18).toFixed(2)}deg)`;
+});
+function takeoff(withSound) {
+  if (withSound) { try { Sound.start(); } catch (e) { Sound.on = false; } }
+  intro.classList.add('leave');
+  document.body.classList.remove('locked');
+  $('#bar').hidden = false;
+  scrollTo(0, 0); measure(); onScroll();
+  if (!RM) { const sw = $('#sweep'); sw.hidden = false; setTimeout(() => { sw.hidden = true; }, 2600); }
+  setTimeout(() => { intro.hidden = true; }, 1100);
+  musicUI();
+}
+$('#go').addEventListener('click', () => takeoff(true));
+$('#goQuiet').addEventListener('click', () => takeoff(false));
+
+/* =========================================================
+   Parada 1: Europa y sellos
+   ========================================================= */
+const INKS = ['#a0304f', '#2b4fa8', '#1f7a62', '#7a3fa0', '#b5532a', '#1d6f8f'];
+const PHBG = ['linear-gradient(160deg,#f6b5c4,#7a2440)', 'linear-gradient(160deg,#ffb38a,#8a2d4b)', 'linear-gradient(160deg,#c9a0dc,#3d1a49)', 'linear-gradient(160deg,#9fd5ff,#3a3f8a)', 'linear-gradient(160deg,#ffd27a,#b5532a)', 'linear-gradient(160deg,#efcd97,#5a2350)'];
+const stamped = new Set();
+$('#chips').innerHTML = EU.map((c, i) => `<button type="button" class="chip" data-i="${i}" aria-pressed="false">${esc(c.nombre)}</button>`).join('');
+$('#stamps').innerHTML = EU.map((c, i) => `<div class="slot" data-i="${i}">${esc(c.code)}</div>`).join('');
+$$('.chip').forEach(b => b.addEventListener('click', () => selectCity(+b.dataset.i)));
+function stampSVG(c, i) {
+  const col = INKS[i % INKS.length], sh = i % 3;
+  const frame = sh === 0
+    ? `<circle cx="50" cy="50" r="45" fill="none" stroke="${col}" stroke-width="3"/><circle cx="50" cy="50" r="38" fill="none" stroke="${col}" stroke-width="1.4"/>`
+    : sh === 1
+    ? `<rect x="4" y="16" width="92" height="68" rx="9" fill="none" stroke="${col}" stroke-width="3"/><rect x="10" y="22" width="80" height="56" rx="6" fill="none" stroke="${col}" stroke-width="1.4"/>`
+    : `<ellipse cx="50" cy="50" rx="47" ry="36" fill="none" stroke="${col}" stroke-width="3"/><ellipse cx="50" cy="50" rx="40" ry="29" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+  const name = esc(plain(c.nombre)), fs = name.length > 7 ? 12 : 15;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${frame}<text x="50" y="47" text-anchor="middle" font-family="Space Mono, monospace" font-weight="700" font-size="${fs}" fill="${col}">${name}</text><text x="50" y="63" text-anchor="middle" font-family="Space Mono, monospace" font-size="13" fill="${col}">2025</text><g fill="${col}" transform="translate(43 66) scale(.6)">${PLANE}</g></svg>`;
+}
+function selectCity(i) {
+  const c = EU[i];
+  $$('.chip').forEach((b, j) => b.setAttribute('aria-pressed', j === i ? 'true' : 'false'));
+  if (Globe) { Object.values(Globe.pins).forEach(p => p.classList.remove('cur')); Globe.pins[c.id].classList.add('cur'); Globe.focus(c); }
+  const ph = $('#ph');
+  ph.style.setProperty('--phbg', PHBG[i % PHBG.length]);
+  const coords = `${Math.abs(c.lat).toFixed(2)}° ${c.lat >= 0 ? 'N' : 'S'} · ${Math.abs(c.lon).toFixed(2)}° ${c.lon >= 0 ? 'E' : 'O'}`;
+  ph.innerHTML = c.foto ? `<img src="${esc(c.foto)}" alt="Foto del viaje en ${esc(c.nombre)}">` : `<b>${esc(c.nombre)}</b><span>${coords}</span>`;
+  $('#phCap').textContent = `${c.nombre} 2025`;
+  const pol = $('#polaroid'); pol.classList.remove('swap'); void pol.offsetWidth; pol.classList.add('swap');
+  if (!stamped.has(i)) {
+    stamped.add(i);
+    const slot = $(`.slot[data-i="${i}"]`);
+    slot.innerHTML = stampSVG(c, i);
+    slot.style.setProperty('--r', `${Math.round((Math.random() - .5) * 30)}deg`);
+    slot.classList.add('on');
+    $(`.chip[data-i="${i}"]`).classList.add('done');
+    if (Globe) Globe.pins[c.id].classList.add('done');
+    Sound.thump(); vibrate(25);
+    const [x, y] = centerOf(slot); FX.sparkle(x, y, 10, [INKS[i % INKS.length], '#efcd97']);
+    const n = stamped.size;
+    $('#count').textContent = n === EU.length ? '¡Pasaporte completo! Ya sos parte del viaje.' : `${n} de ${EU.length} sellos`;
+    if (n === EU.length) setTimeout(() => { const [cx, cy] = centerOf($('#stamps')); FX.confetti(cx, cy, 140); Sound.chime(); }, 450);
+  }
+}
+
+/* =========================================================
+   Parada 2: cuenta regresiva
+   ========================================================= */
+const NEONS = ['#ff5fa2', '#4be3d0', '#ffd36b', '#b78cff', '#ff7a59'];
+let neon = 0;
+const target = start.getTime();
+const setNum = (el, v) => { if (el.textContent === v) return; el.textContent = v; if (!RM) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } };
+function countdown() {
+  let d = target - Date.now();
+  if (d <= 0) { $('#bbTop').textContent = '¡Hoy es el día!'; d = 0; }
+  const D = Math.floor(d / 864e5); d -= D * 864e5;
+  const h = Math.floor(d / 36e5); d -= h * 36e5;
+  const m = Math.floor(d / 6e4); const s = Math.floor((d - m * 6e4) / 1e3);
+  setNum($('#cdD'), String(D).padStart(2, '0')); setNum($('#cdH'), String(h).padStart(2, '0'));
+  setNum($('#cdM'), String(m).padStart(2, '0')); setNum($('#cdS'), String(s).padStart(2, '0'));
+}
+countdown(); setInterval(countdown, 1000);
+$('#billboard').addEventListener('click', e => {
+  const b = e.currentTarget; neon = (neon + 1) % NEONS.length; b.style.setProperty('--neon', NEONS[neon]);
+  b.classList.remove('flick'); void b.offsetWidth; b.classList.add('flick');
+  const [x, y] = centerOf(b); FX.sparkle(x, y, 14, [NEONS[neon], '#fff']);
+  Sound.blip([880, 1320], .25, .05, 'square', .05);
+});
+
+/* =========================================================
+   Parada 3: el mar
+   ========================================================= */
+function splash(e) {
+  const sea = $('#sea'), r = sea.getBoundingClientRect();
+  const x = e && e.clientX != null ? e.clientX : r.left + r.width / 2, y = e && e.clientY != null ? e.clientY : r.top + r.height / 2;
+  const d = document.createElement('span'); d.className = 'ripple'; d.style.left = (x - r.left) + 'px'; d.style.top = (y - r.top) + 'px';
+  sea.appendChild(d); setTimeout(() => d.remove(), 1000);
+  FX.sparkle(x, y, 12, ['#ffffff', '#bff7ef', '#4be3d0']);
+  Sound.blip([520 + Math.random() * 200, 780], .3, .04, 'sine', .06);
+}
+$('#sea').addEventListener('click', splash);
+$('#sea').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); splash(); } });
+
+/* =========================================================
+   Parada 4: raspadita con brochita + paleta
+   ========================================================= */
+(() => {
+  const box = $('#scratch'), cv = $('#scratchCv'), x = cv.getContext('2d', { willReadFrequently:true }), brush = $('#brush');
+  let dpr = 1, done = false, down = false, lx = 0, ly = 0, strokes = 0;
+  function paint() {
+    if (done) return;
+    const r = box.getBoundingClientRect(); if (!r.width) return;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    const w = cv.width, h = cv.height, rnd = rng(15);
+    x.globalCompositeOperation = 'source-over';
+    const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#e9ada3'); g.addColorStop(.5, '#f5cbbd'); g.addColorStop(1, '#d99a95');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w * h / 260; i++) { x.fillStyle = rnd() < .5 ? `rgba(255,255,255,${rnd() * .55})` : `rgba(150,70,80,${rnd() * .18})`; const s = (rnd() * 1.6 + .6) * dpr; x.fillRect(rnd() * w, rnd() * h, s, s); }
+    x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 2 * dpr;
+    for (let k = 1; k < 6; k++) { x.beginPath(); x.arc(w / 2, h / 2, Math.min(w, h) * .1 * k, 0, Math.PI * 2); x.stroke(); }
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `600 ${Math.round(h * .42)}px "Bodoni Moda", Georgia, serif`;
+    x.fillStyle = 'rgba(140,60,70,.18)'; x.fillText('15', w / 2 + 2 * dpr, h * .46 + 2 * dpr);
+    x.fillStyle = 'rgba(255,255,255,.35)'; x.fillText('15', w / 2, h * .46);
+    x.font = `700 ${Math.round(15 * dpr)}px Manrope, system-ui, sans-serif`;
+    x.fillStyle = 'rgba(70,24,48,.75)'; x.fillText('Pasá la brochita', w / 2, h * .86);
+    strokes = 0;
+  }
+  const ro = new ResizeObserver(() => paint()); ro.observe(box);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left), (e.clientY - r.top)]; };
+  const moveBrush = (px, py) => { brush.classList.remove('idle'); brush.style.left = px + 'px'; brush.style.top = py + 'px'; };
+  function erase(ax, ay, bx, by) {
+    x.globalCompositeOperation = 'destination-out';
+    const R = 30 * dpr, dx = bx - ax, dy = by - ay, steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) * dpr / (R / 3)));
+    for (let i = 0; i <= steps; i++) {
+      const cx = (ax + dx * i / steps) * dpr, cy = (ay + dy * i / steps) * dpr;
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.6, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill();
+    }
+  }
+  function cleared() {
+    const d = x.getImageData(0, 0, cv.width, cv.height).data; let t = 0, c = 0;
+    for (let i = 3; i < d.length; i += 4 * 24) { t++; if (d[i] < 60) c++; }
+    return c / t;
+  }
+  function finish() {
+    if (done) return; done = true;
+    cv.classList.add('gone'); brush.style.opacity = 0;
+    $('#calBtn').hidden = false;
+    const [cx, cy] = centerOf(box); FX.confetti(cx, cy, 130); Sound.chime(); vibrate([20, 40, 20]);
+    setTimeout(() => { brush.hidden = true; }, 600);
+  }
+  cv.addEventListener('pointerdown', e => { if (done) return; down = true; [lx, ly] = pos(e); moveBrush(lx, ly); erase(lx, ly, lx, ly); try { cv.setPointerCapture(e.pointerId); } catch (err) {} });
+  cv.addEventListener('pointermove', e => {
+    if (done) return;
+    const [px, py] = pos(e); moveBrush(px, py);
+    if (!down) return;
+    erase(lx, ly, px, py);
+    if (Math.random() < .35) FX.sparkle(e.clientX, e.clientY, 2, ['#ffffff', '#ffe2b0', '#f6b5c4']);
+    lx = px; ly = py;
+    if (++strokes % 14 === 0 && cleared() > .5) finish();
+  });
+  const up = () => { if (!down) return; down = false; if (!done && cleared() > .5) finish(); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', () => { if (!down && !done) { brush.classList.add('idle'); brush.style.left = ''; brush.style.top = ''; } });
+  cv.tabIndex = 0;
+  cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(); } });
+})();
+
+(() => {
+  const pal = $('#palette');
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1zm2 0h6V7a3 3 0 0 0-6 0v3z"/></svg>';
+  pal.innerHTML = CONFIG.paleta.map((s, i) => `<button type="button" class="pan" data-i="${i}" aria-pressed="false" aria-label="${esc(s.n)}${s.reservado ? ', reservado' : ''}" style="--a:${esc(s.a)};--b:${esc(s.b)}">${s.reservado ? LOCK : ''}</button>`).join('');
+  const sw = $('#swatch');
+  pal.addEventListener('click', e => {
+    const b = e.target.closest('.pan'); if (!b) return;
+    const s = CONFIG.paleta[+b.dataset.i];
+    b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine');
+    if (s.reservado) {
+      b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');
+      $('#swName').textContent = `${s.n}: reservado`;
+      $('#swTip').textContent = `Este tono es solo para ${CONFIG.nombre}. Elegí otro para tu look.`;
+      Sound.blip([330, 247], .25, .05, 'triangle', .1); vibrate(40);
+      return;
+    }
+    $$('.pan').forEach(p => p.setAttribute('aria-pressed', p === b ? 'true' : 'false'));
+    $('#sw1').setAttribute('stop-color', s.a); $('#sw2').setAttribute('stop-color', s.b);
+    $('#swName').textContent = s.n; $('#swTip').textContent = s.tip;
+    sw.classList.remove('go'); void sw.offsetWidth; sw.classList.add('go');
+    const [x, y] = centerOf(b); FX.sparkle(x, y, 12, [s.a, s.b, '#ffffff']);
+    Sound.blip([1046.5, 1568], .3, .045);
+  });
+})();
+
+/* =========================================================
+   Parada 5: check-in y tarjeta de embarque
+   ========================================================= */
+(() => {
+  const form = $('#form'), flip = $('#flip'), face = $('#passFace');
+  const maxPax = G.p || CONFIG.maxPasajeros;
+  let pax = clamp(G.p || 1, 1, maxPax);
+  const paxUI = () => { $('#pax').textContent = pax; $('#paxMinus').disabled = pax <= 1; $('#paxPlus').disabled = pax >= maxPax; };
+  paxUI();
+  $('#paxMinus').addEventListener('click', () => { pax = clamp(pax - 1, 1, maxPax); paxUI(); });
+  $('#paxPlus').addEventListener('click', () => { pax = clamp(pax + 1, 1, maxPax); paxUI(); });
+  const syncGo = () => form.classList.toggle('no-go', $('#fNo').checked);
+  $$('input[name=va]').forEach(r => r.addEventListener('change', syncGo));
+
+  function bars(seed) {
+    const r = rng(seed); let x = 0, out = '';
+    while (x < 296) { const w = 1 + Math.floor(r() * 3.2); if (r() > .38) out += `<rect x="${x}" y="0" width="${w}" height="48"/>`; x += w + 1; }
+    return `<svg class="barcode" viewBox="0 0 300 48" preserveAspectRatio="none" aria-hidden="true"><g fill="#2a1030">${out}</g></svg>`;
+  }
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#fName').value.trim();
+    if (!name) { $('#formErr').hidden = false; $('#fName').focus(); return; }
+    $('#formErr').hidden = true;
+    const yes = $('#fYes').checked, menu = $('#fMenu').value, song = $('#fSong').value.trim(), msg = $('#fMsg').value.trim();
+    const h = hash(name), seat = yes ? `${(h % 28) + 1}${'ABCDEF'[h % 6]}` : '—';
+    const flight = `XV${CONFIG.fecha.slice(2, 4)}`;
+    const lines = yes
+      ? [`¡Hola! Confirmo que voy a los 15 de ${CONFIG.nombre}.`, `Nombre: ${name}`, `Pasajeros: ${pax}`, `Menú: ${menu}`]
+      : [`¡Hola! Lamentablemente no voy a poder ir a los 15 de ${CONFIG.nombre}.`, `Nombre: ${name}`];
+    if (yes && song) lines.push(`Canción: ${song}`);
+    if (msg) lines.push(`Mensaje: ${msg}`);
+    const text = lines.join('\n');
+    const num = String(CONFIG.whatsapp || '').replace(/\D/g, '');
+    const wa = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+    face.innerHTML = `
+      <div class="pass">
+        <div class="pass-top"><b>Mis 15</b><span>Vuelo ${esc(flight)}<br>${esc(CONFIG.fechaCorta)}</span></div>
+        <div class="pass-route">
+          <div><div class="code">CASA</div><div class="city">Tu casa</div></div>
+          <svg viewBox="0 0 24 24" aria-hidden="true">${PLANE}</svg>
+          <div><div class="code">XV</div><div class="city">${esc(CONFIG.salon)}</div></div>
+        </div>
+        <dl class="pass-grid">
+          <div class="wide"><dt>Pasajero/a</dt><dd>${esc(name)}</dd></div>
+          <div><dt>Fecha</dt><dd>${esc(CONFIG.fechaCorta)}</dd></div>
+          <div><dt>Embarque</dt><dd>${esc(CONFIG.hora)}</dd></div>
+          <div><dt>Asiento</dt><dd>${seat}</dd></div>
+          <div><dt>Pasajeros</dt><dd>${yes ? pax : 0}</dd></div>
+          <div><dt>Menú</dt><dd>${yes ? esc(menu) : '—'}</dd></div>
+          <div><dt>Estado</dt><dd class="${yes ? 'ok' : 'no'}">${yes ? 'Confirmado' : 'No viaja'}</dd></div>
+        </dl>
+        <div class="perf"></div>
+        <div class="pass-bottom">${bars(h)}</div>
+        <div class="okstamp${yes ? '' : ' no'}">${yes ? 'CHECK-IN OK' : 'TE EXTRAÑAREMOS'}</div>
+      </div>
+      <div class="row pass-actions">
+        <a class="btn primary" href="${esc(wa)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg>Enviar por WhatsApp</a>
+        <button type="button" class="btn" id="copyBtn">Copiar mensaje</button>
+      </div>
+      <p class="small">Se abre WhatsApp con el mensaje listo. Para confirmar, tocá enviar.</p>
+      <textarea class="msgbox" id="msgBox" readonly hidden aria-label="Mensaje de confirmación"></textarea>
+      <button type="button" class="link" id="editBtn">Cambiar mis datos</button>`;
+    $('#msgBox').value = text;
+    $('#copyBtn').addEventListener('click', () => {
+      const ok = () => { $('#copyBtn').textContent = 'Mensaje copiado'; };
+      const fail = () => { const t = $('#msgBox'); t.hidden = false; t.focus(); t.select(); $('#copyBtn').textContent = 'Copialo desde acá'; };
+      try { navigator.clipboard.writeText(text).then(ok, fail); } catch (err) { fail(); }
+    });
+    $('#editBtn').addEventListener('click', () => { flip.classList.remove('done'); face.inert = true; form.inert = false; setTimeout(() => $('#fName').focus({ preventScroll:true }), 500); });
+    form.inert = true; face.inert = false;
+    flip.classList.add('done');
+    setTimeout(() => {
+      const [x, y] = centerOf(face); if (yes) { FX.confetti(x, y - 80, 160); Sound.chime(); } else FX.sparkle(x, y, 20);
+      vibrate(30);
+    }, RM ? 0 : 700);
+  });
+})();
+
+/* =========================================================
+   Destino final: tablero de aeropuerto
+   ========================================================= */
+(() => {
+  const N = 14, CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:';
+  const fit = s => (plain(s).replace(/[^A-Z0-9: ]/g, '') + ' '.repeat(N)).slice(0, N);
+  const ROWS = [['Destino', `MIS 15 ${CONFIG.nombre}`], ['Fecha', CONFIG.fechaCorta], ['Embarque', `${CONFIG.hora} HS`], ['Puerta', CONFIG.salon], ['Estado', 'A TIEMPO']];
+  $('#rows').innerHTML = ROWS.map(([l, v], i) => `<span class="b-row${i === ROWS.length - 1 ? ' ok' : ''}"><span class="b-l">${esc(l)}</span><span class="flaps">${[...fit(v)].map(ch => `<span class="flap" data-c="${ch === ' ' ? '' : esc(ch)}">${ch === ' ' ? '' : esc(ch)}</span>`).join('')}</span></span>`).join('');
+  const flaps = $$('.flap');
+  let running = false;
+  function run() {
+    if (running) return; running = true;
+    $('.b-row.ok').classList.remove('blink');
+    if (RM) { flaps.forEach(f => { f.textContent = f.dataset.c; }); running = false; $('.b-row.ok').classList.add('blink'); return; }
+    const left = flaps.map((f, i) => f.dataset.c ? 6 + (i % N) + Math.floor(Math.random() * 10) : 0);
+    let frame = 0;
+    const iv = setInterval(() => {
+      let busy = false; frame++;
+      flaps.forEach((f, i) => {
+        if (left[i] > 0) { busy = true; left[i]--; f.textContent = left[i] === 0 ? f.dataset.c : CHARS[Math.floor(Math.random() * CHARS.length)]; f.classList.remove('t'); void f.offsetWidth; f.classList.add('t'); }
+      });
+      if (frame % 2 === 0 && busy) Sound.tick();
+      if (!busy) { clearInterval(iv); running = false; $('.b-row.ok').classList.add('blink'); }
+    }, 60);
+  }
+  const boardIO = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { run(); boardIO.disconnect(); } }); }, { threshold:.45 });
+  boardIO.observe($('#board'));
+  $('#board').addEventListener('click', run);
+  const clock = () => { $('#clock').textContent = new Date().toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hour12:false }); };
+  clock(); setInterval(clock, 20000);
+  $('#again').addEventListener('click', () => scrollTo({ top:0, behavior: RM ? 'auto' : 'smooth' }));
+})();
+
+/* =========================================================
+   Parada 5: sobre con los datos para transferir
+   ========================================================= */
+(() => {
+  const R = CONFIG.regalo || {}, env = $('#env');
+  const rows = [['Alias', R.alias, true], ['CBU / CVU', R.cbu, true], ['Titular', R.titular, false], ['Banco o billetera', R.banco, false]];
+  $('#bank').innerHTML = rows.map(([l, v, c], i) => `<div><dt>${esc(l)}</dt><dd id="bk${i}"${v ? '' : ' class="empty"'}>${v ? esc(v) : 'Falta cargar'}</dd>${c ? `<button type="button" class="copy" data-i="${i}"${v ? '' : ' disabled'} aria-label="Copiar ${esc(l)}">Copiar</button>` : ''}</div>`).join('');
+  $('#giftNote').textContent = (R.alias || R.cbu)
+    ? 'Podés transferir desde cualquier banco o billetera virtual. ¡Gracias por ayudarme a viajar!'
+    : 'Los datos para transferir todavía no están cargados.';
+  const B = [[0,12,18],[12,9,27],[21,11,21],[32,8,32],[40,13,17],[53,9,25],[62,7,36],[69,11,23],[96,11,29],[107,13,19],[120,8,38],[128,11,25],[139,10,31],[149,13,21],[162,8,27],[170,12,33],[182,18,19]];
+  $('#sky').innerHTML = B.map(([x, w, h]) => `<rect x="${x}" y="${60 - h}" width="${w}" height="${h}"/>`).join('')
+    + '<rect x="80" y="20" width="16" height="40"/><rect x="83" y="12" width="10" height="9"/><rect x="85.5" y="6" width="5" height="7"/><rect x="87.4" y="0" width="1.2" height="7"/>';
+  env.addEventListener('click', () => {
+    if (env.classList.contains('open')) return;
+    env.classList.add('open'); env.setAttribute('aria-expanded', 'true');
+    $('#envHint').hidden = true; $('#giftData').hidden = false;
+    setTimeout(() => { const [x, y] = centerOf(env); FX.bills(x, y - 60, 18); Sound.chime(); vibrate(25); }, RM ? 0 : 650);
+  });
+  $('#bank').addEventListener('click', e => {
+    const b = e.target.closest('.copy'); if (!b || b.disabled) return;
+    const i = +b.dataset.i, v = rows[i][1];
+    const ok = () => {
+      b.textContent = '¡Copiado!'; b.classList.add('ok');
+      const [x, y] = centerOf(b); FX.bills(x, y, 12); Sound.chime();
+      setTimeout(() => { b.textContent = 'Copiar'; b.classList.remove('ok'); }, 2200);
+    };
+    const fail = () => {
+      const r = document.createRange(); r.selectNodeContents($('#bk' + i)); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      let done = false; try { done = document.execCommand('copy'); } catch (err) {}
+      if (done) { s.removeAllRanges(); ok(); return; }
+      b.textContent = 'Copialo'; setTimeout(() => { b.textContent = 'Copiar'; }, 2600);
+    };
+    try { navigator.clipboard.writeText(v).then(ok, fail); } catch (err) { fail(); }
+  });
+})();
+
+measure(); onScroll();
+})();
+</script>
+</body>
+</html>

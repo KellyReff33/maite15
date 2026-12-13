@@ -328,8 +328,7 @@ fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
 #intro.leave{opacity:0;pointer-events:none}
 .kicker{margin:0;font-weight:700;font-size:15px;color:var(--rose);text-align:center}
 .pp-stage{perspective:1600px;transition:transform .25s ease-out}
-.pp-float{transform-style:preserve-3d;animation:float 5s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-10px)}}
+.pp-float{transform-style:preserve-3d}
 #intro.leave .pp-stage{transform:translateY(-130vh) rotate(-12deg)!important;transition:transform 1.1s cubic-bezier(.6,0,.8,.4)}
 .pp{--pw:min(62vw,290px,40svh);position:relative;width:var(--pw);height:calc(var(--pw) * 1.42);transform-style:preserve-3d;transition:transform 1.3s cubic-bezier(.6,.05,.2,1);cursor:pointer}
 .pp.open{transform:scale(var(--s,1)) translateX(calc(var(--pw) / 2))}
@@ -346,16 +345,25 @@ fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
 .pp-cover{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;transition:transform 1.4s cubic-bezier(.6,.05,.2,1)}
 .pp.open .pp-cover{transform:rotateY(-178deg)}
 .pp-face{position:absolute;inset:0;border-radius:6px 14px 14px 6px;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden}
-.pp-front{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12% 10% 10%;text-align:center;background:radial-gradient(120% 90% at 30% 15%,#8e2e4e,#5a1631 55%,#3a0c20);box-shadow:inset 7px 0 12px -5px rgba(0,0,0,.55),0 30px 60px -20px rgba(0,0,0,.85)}
-.pp-front::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 2px,transparent 2px 4px);pointer-events:none}
-.pp:not(.open) .pp-front::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,236,200,.18) 50%,transparent 65%);background-size:250% 100%;animation:gleam 3.5s ease-in-out infinite}
-@keyframes gleam{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
-.foil{background:linear-gradient(110deg,#b98a4c,#f8e2b2 40%,#c99a58 60%,#f3d9a4);-webkit-background-clip:text;background-clip:text;color:transparent}
-.pp-front .t1{font:600 calc(var(--pw) * .085)/1 var(--display);letter-spacing:.14em}
-.pp-front .t2{font:italic 500 calc(var(--pw) * .075)/1.1 var(--display)}
-.pp-front .nm{font:400 calc(var(--pw) * .2)/1 var(--script);padding:0 .1em}
-.emblem{width:48%;height:auto}
-.chipic{width:16%;height:auto}
+/* tapa ciruela mate, tela fina, dorado liso con un leve estampado (sin brillos que se mueven) */
+.pp-front{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:15% 12% 12% 15%;text-align:center;color:#dcbc82;
+  background:
+    linear-gradient(90deg,transparent 6.5%,rgba(0,0,0,.28) 6.5% calc(6.5% + 1px),rgba(255,255,255,.06) calc(6.5% + 1px) calc(6.5% + 2px),transparent calc(6.5% + 2px)),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 2px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.025) 0 1px,transparent 1px 2px),
+    linear-gradient(165deg,#5b2b60,#45204b 50%,#33153a);
+  box-shadow:inset 8px 0 12px -6px rgba(0,0,0,.55),0 30px 60px -20px rgba(0,0,0,.85)}
+.pp-front::before,.pp-front::after{content:"";position:absolute;border:1px solid rgba(220,188,130,.55);border-radius:2px 8px 8px 2px;pointer-events:none}
+.pp-front::before{inset:4.5% 4.5% 4.5% 10%}
+.pp-front::after{inset:6.3% 6.3% 6.3% 11.8%;border-color:rgba(220,188,130,.28)}
+.pp-front span{position:relative;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.pp-front svg{position:relative;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
+.pp-front .t1{font:500 calc(var(--pw) * .068)/1 var(--display);letter-spacing:.32em;padding-left:.32em;text-transform:uppercase}
+.cv-name{display:flex;flex-direction:column;align-items:center}
+.pp-front .t2{font:italic 400 calc(var(--pw) * .068)/1 var(--display);letter-spacing:.04em}
+.pp-front .nm{margin-top:calc(var(--pw) * .01);font:400 calc(var(--pw) * .17)/1 var(--script);padding:0 .1em}
+.emblem{width:50%;height:auto}
+.chipic{width:13%;height:auto;opacity:.9}
 .pp-back{transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:10%;background:var(--paper);color:var(--paperInk);text-align:center}
 .pp-back p{position:relative;margin:0;color:var(--paperInk);font-size:14px}
 .visa{position:relative;padding:8px 14px;border:3px double #a0304f;border-radius:10px;color:#a0304f;font:700 15px/1.25 var(--mono);transform:rotate(-8deg)}
@@ -597,11 +605,10 @@ fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
         </div>
         <div class="pp-cover">
           <div class="pp-face pp-front">
-            <span class="t1 foil">PASAPORTE</span>
-            <svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b98a4c"/><stop offset=".45" stop-color="#f8e2b2"/><stop offset="1" stop-color="#c99a58"/></linearGradient></defs><g fill="none" stroke="url(#gGold)" stroke-width="2"><circle cx="50" cy="50" r="30"/><ellipse cx="50" cy="50" rx="13" ry="30"/><path d="M20 50h60M24 35h52M24 65h52"/><ellipse cx="50" cy="50" rx="46" ry="15" transform="rotate(-22 50 50)" stroke-dasharray="3 4"/></g><path fill="url(#gGold)" transform="translate(84 25) rotate(60) scale(.75) translate(-12 -12)" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
-            <span class="t2 foil">Mis 15</span>
-            <span class="nm foil" data-f="nombre">Maite</span>
-            <svg class="chipic" viewBox="0 0 40 26" aria-hidden="true"><g fill="none" stroke="url(#gGold)" stroke-width="2"><rect x="1" y="1" width="38" height="24" rx="3"/><circle cx="20" cy="13" r="6"/><path d="M1 13h13M26 13h13"/></g></svg>
+            <span class="t1">Pasaporte</span>
+            <svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="28" stroke-width="1.4"/><ellipse cx="50" cy="50" rx="11" ry="28" stroke-width=".9"/><ellipse cx="50" cy="50" rx="21" ry="28" stroke-width=".9"/><path d="M22 50H78M24.7 38H75.3M24.7 62H75.3" stroke-width=".9"/><path d="M33 68Q40 10 86 22" stroke-width="1.2" stroke-dasharray="2.5 3" stroke-linecap="round"/></g><circle cx="33" cy="68" r="2" fill="currentColor"/><path fill="currentColor" transform="translate(87 22.3) rotate(105) scale(.55) translate(-12 -12)" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+            <div class="cv-name"><span class="t2">Mis 15</span><span class="nm" data-f="nombre">Maite</span></div>
+            <svg class="chipic" viewBox="0 0 40 26" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="38" height="24" rx="3"/><circle cx="20" cy="13" r="6"/><path d="M1 13h13M26 13h13"/></g></svg>
           </div>
           <div class="pp-face pp-back">
             <p>Este pasaporte habilita a su portador a viajar a los 15 de <span data-f="nombre">Maite</span>.</p>
@@ -1260,7 +1267,6 @@ function openPassport() {
   if (opened) return; opened = true;
   pp.classList.add('open'); pp.setAttribute('aria-label', 'Pasaporte abierto');
   $('#introHint').textContent = '¡Listo! Ya tenés tu pasaporte';
-  const [x, y] = centerOf(pp); FX.sparkle(x, y, 30);
   setTimeout(() => { $('#introActions').hidden = false; $('#go').focus({ preventScroll:true }); }, RM ? 0 : 1150);
 }
 /* abierto son dos páginas: en pantallas angostas se achica para que entren las dos */

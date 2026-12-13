@@ -209,6 +209,48 @@ p{margin:0 0 14px;color:var(--muted);max-width:60ch}
 .bank .copy:disabled{opacity:.35;cursor:default}
 .bank .copy.ok{background:var(--sea);border-color:var(--sea);color:var(--plum)}
 
+/* itinerario de la noche */
+.itin{list-style:none;position:relative;margin:16px 0 8px;padding:0}
+.itin::before{content:"";position:absolute;left:81px;top:24px;bottom:24px;width:2px;border-radius:2px;background:linear-gradient(var(--gold),var(--rose))}
+.itin li{opacity:0;transform:translateX(-12px);transition:opacity .45s,transform .45s}
+.itin.in li{opacity:1;transform:none}
+.itin button{display:grid;grid-template-columns:56px 20px minmax(0,1fr) auto;align-items:center;gap:0 10px;width:100%;min-height:52px;padding:8px 6px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:left;cursor:pointer;transition:background .2s}
+.itin button:hover{background:rgba(255,255,255,.05)}
+.it-time{font:700 15px var(--mono);color:var(--gold)}
+.it-dot{position:relative;z-index:1;justify-self:center;width:14px;height:14px;border-radius:50%;border:2px solid var(--gold);background:var(--plum2);transition:background .3s,box-shadow .3s}
+.it-title{font-weight:700;font-size:16px}
+.it-st{font:700 11px var(--mono);color:var(--muted);white-space:nowrap}
+.it-det{grid-column:3/5;max-height:0;overflow:hidden;font-size:14px;color:var(--muted);transition:max-height .35s,margin .35s}
+.itin li.open .it-det{max-height:90px;margin-top:4px}
+.itin li.open .it-dot{background:var(--gold)}
+.itin li.now .it-dot{background:var(--sea);border-color:var(--sea);box-shadow:0 0 0 6px rgba(75,227,208,.22)}
+.itin li.now .it-st{color:var(--sea)}
+.itin li.past{opacity:.55}
+
+/* trivia: migraciones */
+.quiz{margin-top:14px}
+.q-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--muted)}
+.q-dots{display:flex;gap:6px}
+.q-dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.16)}
+.q-dots i.ok{background:var(--sea)}
+.q-dots i.bad{background:var(--rose)}
+.q-dots i.cur{outline:2px solid var(--gold);outline-offset:2px}
+.q-text{margin:14px 0 12px;font:600 22px/1.25 var(--display);color:var(--ink)}
+.q-opts{display:grid;gap:8px}
+.opt{min-height:48px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:600 16px/1.2 var(--body);text-align:left;cursor:pointer;transition:background .2s,border-color .2s}
+.opt:hover:not(:disabled){background:rgba(239,205,151,.1)}
+.opt:disabled{cursor:default}
+.opt.ok{background:rgba(75,227,208,.18);border-color:var(--sea)}
+.opt.bad{background:rgba(246,181,196,.16);border-color:var(--rose);animation:qshake .4s}
+@keyframes qshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.q-fact{margin:12px 0 0;font-size:14px;color:var(--muted)}
+.q-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
+.q-res{text-align:center;padding-top:6px}
+.q-stamp{display:inline-grid;place-items:center;align-content:center;width:160px;height:160px;margin:6px auto 4px;padding:14px;border-radius:50%;border:4px double var(--sea);color:var(--sea);font:700 12px/1.3 var(--mono);text-transform:uppercase;transform:rotate(-12deg);animation:qstamp .55s cubic-bezier(.3,1.6,.5,1)}
+.q-stamp b{display:block;margin:4px 0;font:600 36px/1 var(--display);text-transform:none}
+@keyframes qstamp{from{transform:rotate(-12deg) scale(2.2);opacity:0}}
+.q-res p{margin:10px auto 0}
+
 /* check-in */
 .flip{display:grid;perspective:1400px}
 .face{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .9s cubic-bezier(.5,.1,.2,1)}
@@ -413,9 +455,19 @@ fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
     </div>
   </section>
 
+  <section id="s-itin" data-k="itin">
+    <div class="card">
+      <p class="eyebrow">Parada 4 · Itinerario</p>
+      <h2>El plan de vuelo de la noche</h2>
+      <p>Así va a ser la fiesta. Tocá cada momento para ver de qué se trata.</p>
+      <ol class="itin" id="itin"></ol>
+      <p class="small" id="itinNote"></p>
+    </div>
+  </section>
+
   <section id="s-look" data-k="look">
     <div class="card">
-      <p class="eyebrow">Parada 4 · Fecha y look</p>
+      <p class="eyebrow">Parada 5 · Fecha y look</p>
       <h2>Mi otra pasión: el maquillaje</h2>
       <p>La fecha está escondida debajo del polvo. Pasá la brochita para descubrirla.</p>
       <div class="scratch" id="scratch">
@@ -442,7 +494,7 @@ fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
 
   <section id="s-regalo" data-k="regalo">
     <div class="card">
-      <p class="eyebrow">Parada 5 · Regalo</p>
+      <p class="eyebrow">Parada 6 · Regalo</p>
       <h2>Un sobre para mi viaje a Nueva York</h2>
       <p>Si querés hacerme un regalo, podés sumar a la plata que me llevo a Nueva York. Tocá el sobre para ver los datos para transferir.</p>
       <button class="env" id="env" type="button" aria-expanded="false" aria-controls="giftData" aria-label="Abrir el sobre con los datos para transferir">
@@ -460,9 +512,18 @@ fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
     </div>
   </section>
 
+  <section id="s-trivia" data-k="trivia">
+    <div class="card">
+      <p class="eyebrow">Parada 7 · Migraciones</p>
+      <h2>¿Cuánto conocés a <span data-f="nombre">Maite</span>?</h2>
+      <p>Antes de embarcar, pasá por migraciones. Respondé las preguntas y ganá tu sello de pasajero.</p>
+      <div class="quiz" id="quiz" aria-live="polite"></div>
+    </div>
+  </section>
+
   <section id="s-checkin" data-k="checkin">
     <div class="card">
-      <p class="eyebrow">Parada 6 · Check-in</p>
+      <p class="eyebrow">Parada 8 · Check-in</p>
       <h2>Confirmá tu lugar a bordo</h2>
       <p>Hacé el check-in antes del <span data-f="confirmarAntes">13 de febrero</span> y llevate tu tarjeta de embarque.</p>
       <div class="flip" id="flip">
@@ -588,6 +649,23 @@ const CONFIG = {
     titular: '',
     banco: '',
   },
+  cronograma: [                         // horarios de la noche (ejemplo). Después de medianoche, escribí 00:30, 02:00, etc.
+    { hora:'21:00', titulo:'Recepción',           detalle:'Llegada de los invitados, tragos sin alcohol y fotos de bienvenida.' },
+    { hora:'22:00', titulo:'Entrada de {nombre}',  detalle:'Todos atentos a la puerta: llega la quinceañera.' },
+    { hora:'22:20', titulo:'Vals',                detalle:'El baile con la familia y los amigos más cercanos.' },
+    { hora:'23:00', titulo:'Cena',                detalle:'Plato principal y primera tanda de baile.' },
+    { hora:'00:30', titulo:'Ceremonia de velas',  detalle:'{nombre} le dedica una vela a las personas más importantes de sus 15.' },
+    { hora:'01:30', titulo:'Carnaval carioca',    detalle:'Cotillón, pelucas y mucha música.' },
+    { hora:'03:00', titulo:'Torta y brindis',     detalle:'Se apagan las velitas y brindamos todos juntos.' },
+    { hora:'05:00', titulo:'Fin de fiesta',       detalle:'Último tema y a casa con los pies cansados.' },
+  ],
+  trivia: [                             // preguntas: "ok" es la opción correcta, contando desde 0
+    { p:'¿En qué año recorrimos Europa en familia?', o:['2023','2024','2025','2026'], ok:2, dato:'Fue en 2025: un viaje para no olvidar.' },
+    { p:'¿En qué ciudad está la Torre Eiffel?', o:['Roma','París','Londres','Madrid'], ok:1, dato:'París, la ciudad de la Torre Eiffel.' },
+    { p:'¿Qué ciudad famosa por Times Square visita {nombre} antes de sus 15?', o:['Miami','Nueva York','Chicago','Los Ángeles'], ok:1, dato:'Nueva York: por eso la cuenta regresiva es un cartel de neón.' },
+    { p:'¿En qué país queda Punta Cana?', o:['México','Cuba','República Dominicana','Puerto Rico'], ok:2, dato:'Punta Cana está en República Dominicana, en el Caribe.' },
+    { p:'Además de viajar, ¿qué le encanta a {nombre}?', o:['El maquillaje','El ajedrez','La pesca','El fútbol'], ok:0, dato:'¡El maquillaje! Por eso la fecha estaba escondida bajo el polvo.' },
+  ],
   casa:      { id:'home', code:'BUE', nombre:'Buenos Aires', lat:-34.6037, lon:-58.3816, dir:'up' },
   europa: [
     { id:'mad', code:'MAD', nombre:'Madrid',    lat:40.4168, lon:-3.7038, dir:'left',  foto:'' },
@@ -812,9 +890,11 @@ const PLAN = {
   vuelta:  { focus:BY.home, k:.8,  route:E + 1, pins:['home'] },
   ny:      { focus:BY.nyc, k:.5,  route:E + 2, pins:['nyc'] },
   pc:      { focus:BY.puj, k:.5,  route:E + 3, pins:['puj'] },
-  look:    { spin:true,  k:1.2,  route:E + 3.5 },
-  regalo:  { focus:BY.nyc, k:.55, route:E + 3.65, pins:['nyc'] },
-  checkin: { spin:true,  k:1.35, route:E + 3.85 },
+  itin:    { spin:true,  k:1.25, route:E + 3.25 },
+  look:    { spin:true,  k:1.2,  route:E + 3.45 },
+  regalo:  { focus:BY.nyc, k:.55, route:E + 3.6, pins:['nyc'] },
+  trivia:  { spin:true,  k:1.3,  route:E + 3.75 },
+  checkin: { spin:true,  k:1.35, route:E + 3.88 },
   final:   { focus:BY.home, k:.62, route:E + 4, pins:['home'] },
 };
 
@@ -1523,6 +1603,81 @@ $('#sea').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 
     };
     try { navigator.clipboard.writeText(v).then(ok, fail); } catch (err) { fail(); }
   });
+})();
+
+const withName = s => String(s).replace(/\{nombre\}/g, CONFIG.nombre);
+
+/* =========================================================
+   Parada 4: itinerario de la noche
+   ========================================================= */
+(() => {
+  const L = CONFIG.cronograma || [], ol = $('#itin');
+  const base = new Date(CONFIG.fecha).getTime(), [bh, bm] = CONFIG.hora.split(':').map(Number);
+  const at = L.map(it => { const [h, m] = it.hora.split(':').map(Number); let d = h * 60 + m - (bh * 60 + bm); if (d < -60) d += 1440; return base + d * 60000; });
+  const end = base + CONFIG.duracionHoras * 3600000;
+  ol.innerHTML = L.map((it, i) => `<li style="transition-delay:${i * 70}ms"><button type="button" aria-expanded="false"><span class="it-time">${esc(it.hora)}</span><span class="it-dot"></span><span class="it-title">${esc(withName(it.titulo))}</span><span class="it-st"></span><span class="it-det">${esc(withName(it.detalle || ''))}</span></button></li>`).join('');
+  const lis = $$('#itin li');
+  const status = () => {
+    const now = Date.now();
+    lis.forEach((li, i) => {
+      const next = i + 1 < at.length ? at[i + 1] : end, st = now < at[i] ? 'A tiempo' : now < next ? 'Ahora' : 'Cumplido';
+      li.classList.toggle('now', st === 'Ahora'); li.classList.toggle('past', st === 'Cumplido');
+      li.querySelector('.it-st').textContent = st;
+    });
+  };
+  status(); setInterval(status, 60000);
+  ol.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const li = b.parentElement, open = !li.classList.contains('open');
+    lis.forEach(x => { x.classList.remove('open'); x.firstChild.setAttribute('aria-expanded', 'false'); });
+    if (open) { li.classList.add('open'); b.setAttribute('aria-expanded', 'true'); Sound.blip([660, 990], .18, .04, 'sine', .05); }
+  });
+  if ('IntersectionObserver' in window) new IntersectionObserver((en, ob) => { if (en.some(x => x.isIntersecting)) { ol.classList.add('in'); ob.disconnect(); } }, { threshold:.25 }).observe(ol);
+  else ol.classList.add('in');
+  $('#itinNote').textContent = CONFIG.ejemplo ? 'Los horarios son de ejemplo.' : '';
+})();
+
+/* =========================================================
+   Parada 7: trivia de migraciones
+   ========================================================= */
+(() => {
+  const Q = CONFIG.trivia || [], box = $('#quiz');
+  if (!Q.length) { $('#s-trivia').hidden = true; return; }
+  let i = 0, res = [];
+  const dots = () => `<div class="q-dots" aria-hidden="true">${Q.map((_, k) => `<i class="${res[k] === true ? 'ok' : res[k] === false ? 'bad' : k === i ? 'cur' : ''}"></i>`).join('')}</div>`;
+  const ask = () => {
+    const q = Q[i];
+    box.innerHTML = `<div class="q-top"><span>Pregunta ${i + 1} de ${Q.length}</span>${dots()}</div>
+      <p class="q-text">${esc(withName(q.p))}</p>
+      <div class="q-opts">${q.o.map((o, k) => `<button type="button" class="opt" data-k="${k}">${esc(withName(o))}</button>`).join('')}</div>`;
+  };
+  const result = () => {
+    const pts = res.filter(Boolean).length, n = Q.length, r = pts / n;
+    const title = r === 1 ? 'Pasajero VIP' : r >= .6 ? 'Viajero frecuente' : 'Turista con ganas';
+    box.innerHTML = `<div class="q-res"><div class="q-stamp"><span>Migraciones XV</span><b>${pts}/${n}</b><span>${title}</span></div>
+      <p>${r === 1 ? `¡Conocés a ${esc(CONFIG.nombre)} de memoria!` : r >= .6 ? '¡Muy bien! Pasaste migraciones sin problemas.' : '¡Sello igual! En la fiesta vas a conocerla un poco más.'}</p>
+      <div class="q-actions"><button type="button" class="btn primary" id="qGo">Ir al check-in</button><button type="button" class="btn" id="qAgain">Jugar de nuevo</button></div></div>`;
+    Sound.thump(); vibrate(30);
+    if (r >= .6) setTimeout(() => { const [x, y] = centerOf($('.q-stamp')); FX.confetti(x, y, r === 1 ? 140 : 70); Sound.chime(); }, 300);
+  };
+  box.addEventListener('click', e => {
+    const o = e.target.closest('.opt');
+    if (o && !o.disabled) {
+      const q = Q[i], k = +o.dataset.k, good = k === q.ok;
+      res[i] = good;
+      $$('#quiz .opt').forEach(b => { b.disabled = true; if (+b.dataset.k === q.ok) b.classList.add('ok'); });
+      if (!good) o.classList.add('bad');
+      if (good) { const [x, y] = centerOf(o); FX.sparkle(x, y, 18); Sound.chime(); } else Sound.blip([220, 180], .25, .06, 'triangle', .06);
+      vibrate(good ? 15 : 40);
+      box.querySelector('.q-dots').outerHTML = dots();
+      box.insertAdjacentHTML('beforeend', `${q.dato ? `<p class="q-fact">${esc(withName(q.dato))}</p>` : ''}<div class="q-actions"><button type="button" class="btn primary" id="qNext">${i + 1 < Q.length ? 'Siguiente' : 'Ver mi sello'}</button></div>`);
+      return;
+    }
+    if (e.target.closest('#qNext')) { i++; if (i < Q.length) ask(); else result(); return; }
+    if (e.target.closest('#qAgain')) { i = 0; res = []; ask(); return; }
+    if (e.target.closest('#qGo')) $('#s-checkin').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block:'start' });
+  });
+  ask();
 })();
 
 measure(); onScroll();

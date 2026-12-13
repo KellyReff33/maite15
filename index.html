@@ -107,8 +107,6 @@ p{margin:0 0 14px;color:var(--muted);max-width:60ch}
 @keyframes bob{50%{transform:rotate(180deg) translateY(-6px)}}
 .sample{margin:16px auto 0;font-size:13px;color:var(--muted)}
 .hero p.gift-note{font-size:15px;color:var(--muted)}
-.linkbtn{padding:0;border:0;background:none;color:var(--gold);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-
 /* europa */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 16px}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:700;font-size:15px;cursor:pointer;transition:background .2s,color .2s}
@@ -392,7 +390,7 @@ fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
       <p class="eyebrow" id="hello">Tenés un lugar reservado en este viaje</p>
       <h1><span class="mis">Mis 15</span><span class="name" data-f="nombre">Maite</span></h1>
       <p>Ya sabés que lo que más me gusta es viajar. Por eso mis 15 también son un viaje, y quiero que lo hagas conmigo.</p>
-      <p class="gift-note">Si querés hacerme un regalo, te agradezco que sea por transferencia: lo voy a usar en mi viaje a Nueva York. <button type="button" class="linkbtn" id="toGift">Ver los datos</button></p>
+      <p class="gift-note">Si querés hacerme un regalo, te agradezco que sea por transferencia: lo voy a usar en mi viaje a Nueva York.</p>
       <span class="cue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Deslizá para despegar</span>
       <p class="sample" id="sample">Fecha, lugar y fotos son de ejemplo.</p>
     </div>
@@ -1611,8 +1609,6 @@ $('#sea').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 
 })();
 
 const withName = s => String(s).replace(/\{nombre\}/g, CONFIG.nombre);
-$('#toGift').addEventListener('click', () => $('#s-regalo').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block:'start' }));
-
 /* =========================================================
    Parada 4: itinerario de la noche
    ========================================================= */
